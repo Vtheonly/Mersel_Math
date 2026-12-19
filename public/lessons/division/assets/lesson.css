@@ -924,3 +924,5 @@ footer b{font-family:var(--font-num);color:var(--brand)}
     scroll-behavior:auto!important;
   }
 }
+
+.mark img{display:block;width:100%;height:100%;object-fit:contain}
