@@ -2,7 +2,7 @@
   "use strict";
 
   const VIEW_PRESETS = {
-    iso: { label: "منظور 3D", rotX: 14, rotY: -22 },
+    iso: { label: "منظور 3D", rotX: 24, rotY: -34 },
     front: { label: "أمامي 2D", rotX: 0, rotY: 0 },
     top: { label: "علوي", rotX: 52, rotY: 0 },
     side: { label: "جانبي", rotX: 8, rotY: -56 },
@@ -23,6 +23,105 @@
       </svg>`;
   }
 
+  // Orthographic camera. Each brick is a cuboid with separately lit faces.
+  function drawWall(canvas, state, animate) {
+    const ctx = canvas.getContext("2d");
+    const b = state.bricksPerRow, rows = state.completedRows;
+    const total = state.totalBricks, extra = state.showRemainder ? total % b : 0;
+    const count = rows * b, first = Math.max(0, count-b);
+    const card = canvas.closest(".mw-card");
+    const counter = card.querySelector("[data-count]");
+    const remaining = card.querySelector("[data-left]");
+    const readout = card.querySelector("[data-live]");
+    const start = performance.now();
+    let frame, drag, time = animate && !matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : Infinity;
+    function draw() {
+      const W = canvas.clientWidth, H = canvas.clientHeight;
+      if (!W || !H) return;
+      const ratio = Math.min(devicePixelRatio || 1, 2);
+      if (canvas.width !== Math.round(W*ratio) || canvas.height !== Math.round(H*ratio)) {
+        canvas.width = Math.round(W*ratio);
+        canvas.height = Math.round(H*ratio);
+      }
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+      ctx.clearRect(0,0,W,H);
+      const flat = state.view === "front";
+      const yaw = flat ? 0 : state.rotY*Math.PI/180;
+      const pitch = flat ? 0 : state.rotX*Math.PI/180;
+      const c = Math.cos(yaw), s = Math.sin(yaw), u = Math.cos(pitch), v = Math.sin(pitch);
+      const height = Math.max(1, rows + (extra ? 1 : 0)) * .55;
+      const scale = Math.min((W-24)/(b*Math.abs(c)+1.5*Math.abs(s)+.6),
+        (H-24)/(height*u+(b*Math.abs(s)+1.4)*v+1.8), 56)*state.zoom;
+      function project(x,y,z) {
+        return [W/2+scale*(x*c+z*s),H*.53+scale*((height/2-y)*u+(z*c-x*s)*v)];
+      }
+      function face(points,fill,stroke) {
+        ctx.beginPath();
+        points.forEach((p,i)=>i ? ctx.lineTo(...p) : ctx.moveTo(...p));
+        ctx.closePath(); ctx.fillStyle=fill; ctx.fill();
+        ctx.strokeStyle=stroke; ctx.lineWidth=.85; ctx.stroke();
+      }
+      if (!flat) {
+        face([[-.4,-.85],[b+.4,-.85],[b+.4,.85],[-.4,.85]].map(([x,z])=>project(x-b/2,0,z)),
+          "#6c957a66","#689775");
+      }
+      const settled = Math.min(b,Math.max(0,Math.floor((time-400)/145)+1));
+      const placed = rows ? first + settled : 0;
+      counter.textContent=placed;
+      remaining.textContent=total-placed;
+      readout.textContent=rows ? total+" − "+placed+" = "+(total-placed) : total+" ÷ "+b+" = ?";
+      for (let r=0;r<Math.max(1,rows+(extra?1:0));r++) {
+        for(let k=0;k<b;k++) {
+          const j=s>0?b-1-k:k;
+          const rem = r>=rows, ghost = rem && j>=extra;
+          const fresh = r===rows-1 || (rem && !ghost);
+          const t=fresh ? Math.min(1,Math.max(0,(time-(j+(rem?b:0))*145)/400)) : 1;
+          if(t===0) continue;
+          const x=j-b/2+.018, y=r*.55+(1-t)**2*2.6;
+          const p=(dx,dy,dz)=>project(x+dx,y+dy,dz);
+          const l=p(0,0,.46), h=p(0,.52,.46), m=p(.964,.52,.46), n=p(.964,0,.46);
+          const edge=rem?"#996018":"#803823";
+          if(ghost) {
+            ctx.setLineDash([3,3]); face([l,h,m,n],"#ffffff66","#a88751");ctx.setLineDash([]);continue;
+          }
+          if(!flat) {
+            const a=p(0,.52,-.46), d=p(.964,.52,-.46);
+            face([h,a,d,m],rem?"#ffe396":"#ffb489",edge);
+            face(s<0?[m,d,p(.964,0,-.46),n]:[h,a,p(0,0,-.46),l],rem?"#bb7519":"#993e29",edge);
+          }
+          face([l,h,m,n],rem?"#ffc64a":(j+r)%2?"#df6846":"#ed8054",edge);
+          if(flat && scale>17) {
+            ctx.fillStyle="#43251c";ctx.textAlign="center";ctx.textBaseline="middle";
+            ctx.font="bold "+Math.min(16,scale*.37)+"px sans-serif";
+            ctx.fillText(r*b+j+1,...p(.482,.26,.46));
+          }
+        }
+      }
+    }
+    function tick(now) {
+      time=now-start;draw();
+      if(time<400+(b+extra)*145) frame=requestAnimationFrame(tick);
+    }
+    const observer=new ResizeObserver(draw);
+    observer.observe(canvas);
+    draw();
+    if(rows && time===0) frame=requestAnimationFrame(tick);
+    canvas.onpointerdown=e=>{
+      if(state.view==="front")return;
+      canvas.setPointerCapture(e.pointerId);
+      drag=[e.clientX,state.rotY];
+    };
+    canvas.onpointermove=e=>{
+      if(!drag)return;
+      state.rotY=Math.max(-75,Math.min(75,drag[1]+(e.clientX-drag[0])*.45));
+      card.querySelector('[data-mw-range="rotY"]').value=state.rotY;
+      card.querySelector('[data-angle]').textContent=Math.round(state.rotY)+"°";
+      draw();
+    };
+    canvas.onlostpointercapture=()=>{drag=null};
+    return { draw, stop(){observer.disconnect();cancelAnimationFrame(frame)} };
+  }
+
   function mountBrickWall(container, initialOpts = {}) {
     const state = {
       totalBricks: 125,
@@ -33,8 +132,8 @@
       highlightRow: -1,
       mode: "build", // "build" | "paint"
       view: "iso",
-      rotX: 14,
-      rotY: -22,
+      rotX: 24,
+      rotY: -34,
       zoom: 1,
       allowModeSwitch: true,
       wallW: 6,
@@ -47,7 +146,9 @@
       ...initialOpts,
     };
 
-    function render() {
+    let scene;
+    function render(animate = false) {
+      scene?.stop();
       const a = Math.max(0, Math.floor(Number(state.totalBricks) || 0));
       const b = Math.max(1, Math.min(40, Math.floor(Number(state.bricksPerRow) || 1)));
       const fullRows = Math.floor(a / b);
@@ -56,7 +157,7 @@
       const shownRows = Math.max(0, Math.min(fullRows, Number(state.completedRows) || 0));
       const usedBricks = shownRows * b;
       const leftBricks = a - usedBricks;
-      const useCompact = a > 240 || b > 18;
+
 
       if (state.mode === "paint") {
         const w = Math.max(2, Math.min(10, Math.floor(state.wallW)));
@@ -72,16 +173,20 @@
         state.litersUsed = Math.max(0, Math.min(bucketsNeeded, state.litersUsed));
         const paintedNow = Math.min(totalArea, state.litersUsed * cov);
         const remArea = Math.max(0, totalArea - paintedNow);
-        const fillPct = bucketsNeeded > 0 ? ((bucketsNeeded - state.litersUsed) / bucketsNeeded) * 100 : 0;
+        const available = bucketsNeeded - paintedNow / cov;
+        const fillPct = 100 * available / bucketsNeeded;
         const winIdxSet = winArea === 2 ? new Set([w + 1, w + 2]) : new Set();
 
-        const paintedSingle = Math.min(netSingle, paintedNow);
+        const previous = Math.max(0, paintedNow - Math.min(cov, totalArea-(state.litersUsed-1)*cov));
         let paintedCursor = 0;
         const sqs = Array.from({ length: grossArea }, (_, i) => {
           if (winIdxSet.has(i)) return `<span class="mw-sq window" title="نافذة">🪟</span>`;
-          const isPainted = paintedCursor < paintedSingle;
+          const isPainted = paintedCursor < paintedNow;
+          const second = paintedCursor + netSingle < paintedNow;
+          const index = paintedCursor + (second ? netSingle : 0);
+          const fresh = isPainted && index >= previous && animate;
           paintedCursor++;
-          return `<span class="mw-sq${isPainted ? " painted" : ""}">1م²</span>`;
+          return `<span class="mw-sq${isPainted ? " painted" : ""}${second?" twice":""}${fresh?" swipe":""}" style="animation-delay:${Math.max(0,index-previous)*110}ms">1م²</span>`;
         }).join("");
 
         container.innerHTML = `
@@ -95,12 +200,12 @@
             </div>
 
             <div class="mw-paint-layout">
-              <div class="mw-paint-grid" style="grid-template-columns:repeat(${w}, 28px)">${sqs}</div>
+              <div class="mw-paint-grid" style="grid-template-columns:repeat(${w}, minmax(0,1fr));width:min(100%,${w*42+20}px)">${sqs}</div>
               <div class="mw-bucket-box">
                 ${paintBucketSVG(fillPct)}
-                <small style="font-weight:700;color:var(--mm-muted)">الباقي في الدلاء: ${Math.max(0, bucketsNeeded - state.litersUsed)} / ${bucketsNeeded} ل</small>
+                <small style="font-weight:700;color:var(--mm-muted)">الباقي في الدلاء: ${+available.toFixed(3)} / ${bucketsNeeded} ل</small>
                 <button type="button" class="mm-btn mm-btn-primary mm-btn-sm" data-mw-paint-step ${remArea === 0 ? "disabled" : ""}>
-                  ${remArea === 0 ? "✓ اكتمل الطلاء" : `اسكب 1 لتر (+${cov} م²)`}
+                  ${remArea === 0 ? "✓ اكتمل الطلاء" : `اطلِ ${Math.min(remArea,cov)} م²`}
                 </button>
                 <button type="button" class="mm-btn mm-btn-secondary mm-btn-sm" data-mw-paint-reset>إعادة الطلاء</button>
               </div>
@@ -135,7 +240,7 @@
             </div>
 
             <div class="mw-orchard-fb ok" style="font-size:12.5px">
-              <b>العملية:</b> ${grossArea}${winArea ? ` − ${winArea} (نافذة)` : ""}${coats === 2 ? ` × 2 طبقتين` : ""} = <b>${totalArea} م²</b>
+              <b>العملية:</b> ${winArea && coats===2?"(":""}${grossArea}${winArea ? ` − ${winArea} (نافذة)` : ""}${winArea && coats===2?")":""}${coats === 2 ? ` × 2` : ""} = <b>${totalArea} م²</b>
               &nbsp;|&nbsp; <span class="mm-num">${totalArea} ÷ ${cov} = ${exactLiters.toFixed(2).replace(/\.00$/, "")}</span> لتر
               ${bucketsNeeded > exactLiters ? `← نشتري <b>${bucketsNeeded} دلاء كاملة</b> حتى لا ينقصنا الطلاء!` : ""}
             </div>
@@ -143,106 +248,47 @@
         return;
       }
 
-      const rowsHTML = [];
-      for (let rIdx = 0; rIdx < shownRows; rIdx++) {
-        const isHi = state.highlightRow === rIdx;
-        if (useCompact) {
-          rowsHTML.push(`
-            <div class="mw-brick-row${isHi ? " is-active-row" : ""}">
-              <span class="mw-row-tag">#${rIdx + 1}</span>
-              <div class="mw-course-bar">${b} طوبة</div>
-            </div>`);
-        } else {
-          const bricks = Array.from(
-            { length: b },
-            (_, c) =>
-              `<span class="mw-brick${(rIdx + c) % 2 ? " alt" : ""}" style="animation-delay:${Math.min(c * 18, 220)}ms"></span>`,
-          ).join("");
-          rowsHTML.push(`
-            <div class="mw-brick-row${isHi ? " is-active-row" : ""}">
-              <span class="mw-row-tag">#${rIdx + 1}</span>${bricks}
-            </div>`);
-        }
-      }
-
-      if (state.showRemainder && rem > 0) {
-        if (useCompact) {
-          rowsHTML.push(`
-            <div class="mw-brick-row is-active-row">
-              <span class="mw-row-tag">باقٍ</span>
-              <div class="mw-course-bar" style="background:linear-gradient(160deg,#fbd160,#d48312);color:#4c2d02;border-color:#965704">
-                ${rem} طوبات متبقية ${state.showMissingGhosts ? `(ينقص ${missing})` : ""}
-              </div>
-            </div>`);
-        } else {
-          const remBricks = Array.from(
-            { length: rem },
-            () => `<span class="mw-brick is-rem"></span>`,
-          ).join("");
-          const ghostBricks = state.showMissingGhosts
-            ? Array.from(
-                { length: missing },
-                () => `<span class="mw-brick is-ghost" title="طوبة ناقصة لإكمال الصف"></span>`,
-              ).join("")
-            : "";
-          rowsHTML.push(`
-            <div class="mw-brick-row is-active-row">
-              <span class="mw-row-tag">+</span>${remBricks}${ghostBricks}
-            </div>`);
-        }
-      }
-
-      const emptyNote =
-        shownRows === 0 && !(state.showRemainder && rem > 0)
-          ? `<div style="padding:26px 12px;font-weight:700;color:var(--mm-muted);text-align:center">لم نبْنِ أي صف بعد — اضغط «التالي» لترى الطوب يصعد إلى الجدار!</div>`
-          : "";
-
       container.innerHTML = `
         <div class="mw-card" dir="rtl">
           <div class="mw-toolbar">
             <div class="mw-tabs">
-              <button type="button" class="mw-tab active" data-mw-mode="build">🧱 بناء الجدار (3D)</button>
-              ${state.allowModeSwitch ? `<button type="button" class="mw-tab" data-mw-mode="paint">🎨 طلاء الجدار</button>` : ""}
-            </div>
-            <div class="mw-tabs">
-              ${Object.entries(VIEW_PRESETS)
-                .map(
-                  ([key, v]) =>
-                    `<button type="button" class="mw-tab${state.view === key ? " active" : ""}" data-mw-view="${key}">${v.label}</button>`,
-                )
-                .join("")}
+              ${Object.entries(VIEW_PRESETS).map(([key,v])=>`<button type="button" class="mw-tab ${state.view===key?'active':''}" data-mw-view="${key}">${v.label}</button>`).join("")}
+              <button type="button" class="mw-tab" data-mw-mode="paint">🎨 طلاء الجدار</button>
             </div>
           </div>
-
-          <div class="mw-viewport">
-            <div class="mw-wall-rig" style="transform:scale(${state.zoom}) rotateX(${state.rotX}deg) rotateY(${state.rotY}deg)">
-              ${emptyNote}
-              <div class="mw-wall-stack">${rowsHTML.join("")}</div>
-              <div class="mw-ground" aria-hidden="true"></div>
-            </div>
+          <div class="mw-board">
+            <b data-live dir="ltr"></b>
+            <canvas aria-label="جدار من ${shownRows} صفوف، في كل صف ${b} طوبة"></canvas>
+            <small>${state.view==="front"?"عدّ الطوب من اليسار إلى اليمين":"اسحب الجدار لتدويره"}</small>
           </div>
-
+          <div class="mw-tabs" style="justify-content:center">
+            <button class="mm-btn mm-btn-primary" data-wall-next>${shownRows===fullRows?"تابع الشرح ←":"ابنِ صفًّا من "+b+" طوبة"}</button>
+            ${shownRows?'<button class="mm-btn mm-btn-secondary" data-wall-replay>↻ أعد الحركة</button>':""}
+          </div>
           <div class="mw-sliders">
-            <label class="mw-slider-field">تدوير الجدار: <span class="mm-num">${state.rotY}°</span>
-              <input type="range" min="-60" max="60" value="${state.rotY}" data-mw-range="rotY">
+            <label class="mw-slider-field">تدوير الجدار: <span data-angle class="mm-num">${Math.round(state.rotY)}°</span>
+              <input type="range" min="-75" max="75" ${state.view==="front"?"disabled":""} value="${state.rotY}" data-mw-range="rotY">
             </label>
-            <label class="mw-slider-field">التقريب / التكبير: <span class="mm-num">${Math.round(state.zoom * 100)}%</span>
+            <label class="mw-slider-field">التقريب / التكبير: <span data-zoom class="mm-num">${Math.round(state.zoom * 100)}%</span>
               <input type="range" min="0.7" max="1.25" step="0.05" value="${state.zoom}" data-mw-range="zoom">
             </label>
           </div>
 
           <div class="mw-stats">
             <div class="mw-stat"><small>الطوب الكلي</small><b class="c-div">${a}</b></div>
-            <div class="mw-stat"><small>المستعمل الآن</small><b class="c-quo">${usedBricks}</b></div>
-            <div class="mw-stat"><small>المتبقي</small><b class="c-rem">${leftBricks}</b></div>
+            <div class="mw-stat"><small>المستعمل الآن</small><b data-count class="c-quo">${usedBricks}</b></div>
+            <div class="mw-stat"><small>المتبقي</small><b data-left class="c-rem">${leftBricks}</b></div>
             <div class="mw-stat"><small>الصفوف الكاملة</small><b class="c-quo">${shownRows} / ${shownRows ? fullRows : "؟"}</b></div>
             <div class="mw-stat"><small>في كل صف</small><b class="c-dvs">${b}</b></div>
             ${rem > 0 && state.showRemainder ? `<div class="mw-stat"><small>لإكمال الصف</small><b class="c-over">+${missing}</b></div>` : ""}
           </div>
         </div>`;
+      scene=drawWall(container.querySelector("canvas"),state,animate);
     }
 
     function onClick(e) {
+      if(e.target.closest("[data-wall-next]")) return state.onNext();
+      if(e.target.closest("[data-wall-replay]")) return render(true);
       const modeBtn = e.target.closest("[data-mw-mode]");
       if (modeBtn) {
         state.mode = modeBtn.dataset.mwMode;
@@ -262,7 +308,7 @@
       }
       if (e.target.closest("[data-mw-paint-step]")) {
         state.litersUsed += 1;
-        render();
+        render(true);
         return;
       }
       if (e.target.closest("[data-mw-paint-reset]")) {
@@ -276,6 +322,12 @@
       if (r) {
         const key = r.dataset.mwRange;
         state[key] = Number(r.value);
+        if(key==="rotY" || key==="zoom"){
+          container.querySelector("[data-angle]").textContent=Math.round(state.rotY)+"°";
+          container.querySelector("[data-zoom]").textContent=Math.round(state.zoom*100)+"%";
+          scene.draw();
+          return;
+        }
         if (key === "wallW" || key === "wallH" || key === "coverage") {
           state.litersUsed = 0;
         }
@@ -294,7 +346,7 @@
 
     container.addEventListener("click", onClick);
     container.addEventListener("input", onInput);
-    render();
+    render(true);
 
     return {
       update(patch = {}) {
@@ -303,6 +355,7 @@
       },
       getState: () => ({ ...state }),
       destroy() {
+        scene?.stop();
         container.removeEventListener("click", onClick);
         container.removeEventListener("input", onInput);
       },
@@ -404,6 +457,18 @@
         </div>`;
     }
 
+    function fly(indices) {
+      if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+      const origin=container.querySelector(".mm-badge-warm").getBoundingClientRect();
+      indices.forEach((idx,i)=>{
+        const apple=container.querySelector(`[data-ob-add="${idx}"] .mw-obasket-dots span:last-child`);
+        if(!apple)return;
+        const dest=apple.getBoundingClientRect();
+        apple.style.display="inline-block";
+        apple.animate([{transform:`translate(${origin.x+origin.width/2-dest.x}px,${origin.y-dest.y}px) scale(1.6)`,opacity:0},{opacity:1,offset:.2},{transform:"translate(0,0)"}],{delay:i*130,duration:650,fill:"backwards",easing:"ease-in-out"});
+      });
+    }
+
     function onClick(e) {
       const remBtn = e.target.closest("[data-ob-rem]");
       if (remBtn) {
@@ -422,7 +487,7 @@
         if (remaining() > 0) {
           state.counts[idx] += 1;
           state.feedback = null;
-          render();
+          render(); fly([idx]);
         }
         return;
       }
@@ -430,7 +495,7 @@
         if (remaining() >= state.baskets) {
           state.counts = state.counts.map((c) => c + 1);
           state.feedback = null;
-          render();
+          render(); fly(state.counts.map((_,i)=>i));
         }
         return;
       }

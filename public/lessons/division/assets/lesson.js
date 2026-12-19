@@ -394,7 +394,13 @@
   let animTimers = [];
   let animToken = 0;
   let activeWorld;
+  let camera = {};
+  let requestedMode="build";
   function clearAnimTimers() {
+    if(activeWorld){
+      const {view,rotX,rotY,zoom}=activeWorld.getState();
+      camera={view,rotX,rotY,zoom};
+    }
     activeWorld?.destroy();
     activeWorld = null;
     animTimers.forEach((t) => clearTimeout(t));
@@ -420,7 +426,7 @@
       const done = doneLessons.includes(ex.id)
         ? `<span class="done-star">★</span>`
         : "";
-      return `<button class="tab${active}" type="button" role="tab" data-id="${ex.id}" aria-selected="${ex.id === curEx.id}">${ex.a} ÷ ${ex.b}${done}</button>`;
+      return `<button class="tab${active}" type="button" role="tab" data-id="${ex.id}" aria-selected="${ex.id === curEx.id}">${ex.scene==="bricks"?"🧱 ":""}<bdi dir="ltr">${ex.a} ÷ ${ex.b}</bdi>${done}</button>`;
     }).join("");
   }
 
@@ -648,9 +654,11 @@
       const rows = s.rows || 0;
       const show = rows === q && r > 0;
       activeWorld = window.MerselWorld.mountBrickWall(stage, {
+        ...camera, mode:requestedMode, onNext:()=>$("nextBtn").click(),
         totalBricks:a, bricksPerRow:b, completedRows:rows, highlightRow:rows-1,
         showRemainder:show, showMissingGhosts:show
       });
+      requestedMode="build";
     } else if (s.kind === "intro") {
       const showTokens = Math.min(a, 54);
       stage.innerHTML = `
@@ -1436,4 +1444,22 @@
   initGame(19, 4);
   renderLab();
   startQuiz();
+
+  function openScene(hash) {
+    if (!["#wall","#flat","#paint"].includes(hash)) return;
+    clearAnimTimers();
+    camera=hash==="#flat" ? {view:"front",rotX:0,rotY:0} : {};
+    requestedMode=hash==="#paint"?"paint":"build";
+    curEx=EXAMPLES.find(ex=>ex.id==="125-12");
+    curStep=1;
+    selectedEqPart=null;
+    renderTabs();
+    renderStep();
+    $("stepStage").scrollIntoView({block:"start",behavior:"instant"});
+  }
+  window.addEventListener("hashchange",()=>openScene(location.hash));
+  document.querySelectorAll("[data-scene-link]").forEach(link=>link.addEventListener("click",e=>{
+    if(location.hash===link.hash){e.preventDefault();openScene(link.hash);}
+  }));
+  openScene(location.hash);
 })();
