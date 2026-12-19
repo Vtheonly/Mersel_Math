@@ -15,8 +15,24 @@ with sync_playwright() as pw:
     ctx.set_offline(True)
     page.reload()
     stage = page.locator("#pgArtifact .ma-stage-viewport")
+    def check_73(container):
+        for action in [None, "next", "replay", "prev"]:
+            if action:
+                container.locator(f'[data-ma-action="{action}"]').click()
+            row = container.locator(".da-original")
+            assert row.locator(".is-focus").all_text_contents() == ["7", "3"]
+            assert row.locator(".da-focus-band").evaluate("""band => {
+                const [seven, three] = band.parentElement.querySelectorAll('.da-digit');
+                const box = band.getBoundingClientRect();
+                return Math.abs(box.left - seven.getBoundingClientRect().left) < 1 &&
+                       Math.abs(box.right - three.getBoundingClientRect().right) < 1 &&
+                       getComputedStyle(band).borderStyle === 'solid';
+            }""")
+
     for width in [320, 360, 390, 768, 1200]:
         page.set_viewport_size({"width": width, "height": 800})
+        page.select_option("#pgExamples", "73,8,0")
+        check_73(page.locator("#pgArtifact"))
         for value in ["73,8,0", "1005,5,0", "999999,999,0", "3,8,3", "999999,1,6"]:
             for key, number in zip("ABP", value.split(",")):
                 page.fill("#pg" + key, number)
@@ -55,6 +71,9 @@ with sync_playwright() as pw:
     lab = page.locator("#labVisual")
     for width in [320, 966, 1200]:
         page.set_viewport_size({"width": width, "height": 800})
+        page.fill("#labA", "73")
+        page.fill("#labB", "8")
+        check_73(lab)
         page.fill("#labA", "999")
         page.fill("#labB", "12")
         assert lab.evaluate("""el => {

@@ -1,4 +1,4 @@
-const CACHE = "mersel-math-v8";
+const CACHE = "mersel-math-v9";
 
 const CORE_ASSETS = [
   "/",
@@ -11,9 +11,9 @@ const CORE_ASSETS = [
   "/artifact/core/artifact-core.js",
   "/artifact/long-division/",
   "/artifact/long-division/index.html",
-  "/artifact/long-division/assets/division-math.js",
-  "/artifact/long-division/assets/long-division.css",
-  "/artifact/long-division/assets/long-division.js",
+  "/artifact/long-division/assets/division-math.js?v=9",
+  "/artifact/long-division/assets/long-division.css?v=9",
+  "/artifact/long-division/assets/long-division.js?v=9",
   "/lessons/division/",
   "/lessons/division/index.html",
   "/lessons/division/assets/lesson.css",

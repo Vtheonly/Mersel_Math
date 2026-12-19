@@ -224,6 +224,12 @@
         revealInt === m.intSteps.length && m.intSteps.length > 0;
 
 
+      // The first division uses the whole prefix through the first usable digit.
+      // For 73 ÷ 8, keep 73 together from setup through the subtraction of 72.
+      const first = m.intSteps[0];
+      const firstFocus = !showFull && first && (step.type === "setup" || activeIntIdx === 0)
+        ? { start: 0, index: first.index }
+        : null;
       const workRows = [
         rowHTML(
           m.digits,
@@ -231,7 +237,7 @@
           m.columns,
           "da-original",
           "",
-          activeIntIdx === 0 ? m.intSteps[0] : null,
+          firstFocus,
         ),
       ];
 
