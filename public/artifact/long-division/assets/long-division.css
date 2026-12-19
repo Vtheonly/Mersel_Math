@@ -77,3 +77,23 @@ division-artifact{display:block;width:100%;min-width:0;margin:10px auto}
   .da-card{animation:daEnter .35s ease-out both}
   @keyframes daEnter{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 }
+
+/* Guided, user-controlled long-division steps */
+.da-guide{margin:0 0 13px;padding:14px;border:1px solid #dce8dc;border-radius:14px;background:linear-gradient(145deg,#f6faf5,#fff);min-width:0}
+.da-guide-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#355744;font-size:12px;font-weight:800}
+.da-guide-head>div{display:flex;align-items:center;gap:9px}.da-guide-kicker{background:#e6f1e6;color:#52785a;padding:4px 8px;border-radius:20px;font-size:10px}
+.da-guide-progress-label{font-family:"Roboto Mono",monospace;color:#6f8373}.da-guide-progress{height:6px;background:#e8eee6;border-radius:99px;overflow:hidden;margin:10px 0 12px}
+.da-guide-progress span{display:block;height:100%;background:#3e8b60;border-radius:99px;transition:width .35s ease}
+.da-guide-focus{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;background:#edf4fa;border:1px solid #dce9f4;border-radius:11px}
+.da-guide-focus>span{font-size:10px;color:#55718a;font-weight:700}.da-guide-focus strong{font-family:"Roboto Mono",monospace;font-size:25px;color:#216ca8;direction:ltr;unicode-bidi:isolate}.da-guide-focus small{font-size:10px;color:#718497}
+.da-guide h4{font-size:14px;color:#294b37;margin:13px 0 4px}.da-guide-explanation,.da-guide-after{font-size:11px;line-height:1.9;color:#65766a;margin:0}
+.da-guide-math{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.da-guide-math>div{display:flex;flex-direction:column;align-items:center;gap:4px;background:#fff;border:1px solid #e4e9e1;border-radius:9px;padding:8px 10px;min-width:0}
+.da-guide-math small{font-size:9px;color:#89958a}.da-guide-math strong{font-family:"Roboto Mono",monospace;font-size:clamp(13px,3.5vw,18px);color:#2e6548;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.da-guide-minus{font-size:10px;color:#8d7957;font-weight:700}.da-guide-after{padding:8px 10px;border-right:3px solid #d5a64b;background:#fff8e9;border-radius:7px;color:#80663d}
+.da-guide-controls{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-top:12px}
+.da-guide-controls button{border:1px solid #dce4d9;background:#fff;color:#4b6853;border-radius:9px;padding:8px 11px;font:700 10px var(--font-ar,"IBM Plex Sans Arabic",sans-serif)}
+.da-guide-controls button:disabled{opacity:.35;cursor:not-allowed}.da-guide-controls .da-guide-next{background:#245b43;border-color:#245b43;color:#fff}.da-guide-controls .da-guide-replay-button{background:#f5f2e9;color:#806b45}
+.da-guide-replay{animation:daGuideIn .38s ease-out}@keyframes daGuideIn{from{opacity:.35;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:420px){.da-guide{padding:11px}.da-guide-controls button{padding:8px 8px;font-size:9px}.da-guide-focus strong{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.da-guide-progress span,.da-guide-replay{transition:none;animation:none}}

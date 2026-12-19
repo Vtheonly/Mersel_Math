@@ -99,6 +99,21 @@
   }
 
   class DivisionArtifact extends HTMLElement {
+    constructor() {
+      super();
+      this.activeStep = 0;
+      this.addEventListener("click", event => {
+        const button = event.target.closest("[data-guide-action]");
+        if (!button) return;
+        const count = this._guideStepCount || 1;
+        const action = button.getAttribute("data-guide-action");
+        if (action === "next") this.activeStep = this.activeStep >= count - 1 ? 0 : Math.min(count - 1, this.activeStep + 1);
+        if (action === "previous") this.activeStep = Math.max(0, this.activeStep - 1);
+        this.render();
+        const guide = this.querySelector(".da-guide");
+        if (guide) { guide.classList.remove("da-guide-replay"); void guide.offsetWidth; guide.classList.add("da-guide-replay"); }
+      });
+    }
     static get observedAttributes() {
       return ["dividend", "divisor", "precision", "rounding", "show-multiples", "title"];
     }
@@ -203,6 +218,7 @@
         : result.dividend.toString() + " = (" + result.divisor + " × " + q + ") + " + r.toString();
 
       const multiplesHTML = this.hasAttribute("show-multiples") ? this.renderMultiples(b) : "";
+      const guideHTML = this.renderGuidedSteps(result);
       const resultLabel = precision
         ? '<div class="da-result-sub">الناتج حتى ' + precision + ' منازل عشرية' +
           (rounding === "nearest" ? " · تقريب لأقرب قيمة" : rounding === "up" ? " · تقريب للأعلى" : " · دون تقريب للأعلى") +
@@ -226,6 +242,7 @@
             <span class="da-key da-gold">${precision ? "الباقي بعد المنازل" : "الباقي"} <b>${precision ? roundRemainder.toString() : r.toString()}</b></span>
           </div>
 
+          ${guideHTML}
           <div class="da-viewport" tabindex="0" aria-label="منطقة العملية الحسابية؛ اسحب أفقياً إذا كان العدد طويلاً">
             <div class="da-operation">
               <div class="da-work">
@@ -272,6 +289,29 @@
         </section>`;
     }
 
+    renderGuidedSteps(result) {
+      const steps = result.steps.length ? result.steps : [{ currentText: result.dividend.toString(), productText: "0", remainder: result.dividend.toString(), quotientDigit: "0" }];
+      this._guideStepCount = steps.length;
+      this.activeStep = clamp(this.activeStep || 0, 0, steps.length - 1);
+      const index = this.activeStep, step = steps[index];
+      const product = BigInt(step.productText), current = BigInt(step.currentText), remainder = BigInt(step.remainder);
+      const digit = BigInt(step.quotientDigit), divisor = result.divisor, isLast = index === steps.length - 1;
+      const tooSmall = digit === 0n, percent = ((index + 1) / steps.length) * 100;
+      const title = tooSmall ? "هذا العدد أصغر من المقسوم عليه" : index === 0 ? "نبحث عن أكبر مضاعف مناسب" : "نكرر القسمة مع الجزء الجديد";
+      const explanation = tooSmall
+        ? "لا يدخل " + divisor + " في " + current + " ولا مرة. لذلك نكتب 0 في هذه المنزلة من الحاصل، ثم نتابع."
+        : "أكبر عدد من المرات التي يدخل فيها " + divisor + " داخل " + current + " هو " + digit + "؛ لأن " + divisor + " × " + digit + " = " + product + ". ولو زدنا مرة أخرى فسنتجاوز العدد.";
+      const after = isLast ? "انتهت الأرقام. ما بقي هو الباقي النهائي: " + remainder + "." : "بعد الطرح يتبقى " + remainder + ". في الخطوة التالية ننزل الرقم التالي ونكمل.";
+      return `<section class="da-guide" aria-label="شرح القسمة خطوة بخطوة">
+        <div class="da-guide-head"><div><span class="da-guide-kicker">نتعلّم معاً</span><strong>الخطوة ${index + 1} من ${steps.length}</strong></div><span class="da-guide-progress-label">${Math.round(percent)}٪</span></div>
+        <div class="da-guide-progress"><span style="width:${percent}%"></span></div>
+        <div class="da-guide-focus"><span>انظر إلى هذا الجزء</span><strong>${step.currentText}</strong><small>العدد الذي نقسمه الآن</small></div>
+        <h4>${title}</h4><p class="da-guide-explanation">${explanation}</p>
+        <div class="da-guide-math"><div><small>نضرب</small><strong>${divisor} × ${digit} = ${product}</strong></div><span class="da-guide-minus">ثم نطرح</span><div><small>نطرح</small><strong>${step.currentText} − ${step.productText} = ${step.remainder}</strong></div></div>
+        <p class="da-guide-after">${after}</p>
+        <div class="da-guide-controls"><button type="button" data-guide-action="previous" ${index === 0 ? "disabled" : ""}>السابق</button><button type="button" data-guide-action="replay" class="da-guide-replay-button">إعادة الحركة</button><button type="button" data-guide-action="next" class="da-guide-next">${isLast ? "إعادة من البداية" : "الخطوة التالية"}</button></div>
+      </section>`;
+    }
     renderDecimalSteps(result, roundingNote, quotientPlain, quotientDisplay) {
       const rows = result.decimalSteps.map(step => `
         <div class="da-decimal-row">

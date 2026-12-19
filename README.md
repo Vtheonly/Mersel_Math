@@ -59,15 +59,32 @@ The app supports Arabic RTL, responsive mobile layouts, and PWA installation wit
 
 ## Reusable mathematical artifacts
 
-Reusable calculation-first components live in `public/artifact/`. They are designed as mathematical workspaces—not illustrations—so written steps, place values, and operation layout remain readable for long calculations.
+Reusable calculation-first components live in `public/artifact/long-division/`. They are designed as mathematical workspaces—not illustrations—so written steps, place values, and operation layout remain readable for long calculations.
 
 ### Long division artifact
-- Reference page: `/artifact/index.html`
+- Reference page: `/artifact/long-division/`
 - Component: `<division-artifact dividend="578" divisor="5"></division-artifact>`
-- Styles: `/artifact/long-division.css`
-- Implementation: `/artifact/long-division.js`
+- Styles: `/artifact/long-division/assets/long-division.css`
+- Implementation: `/artifact/long-division/assets/long-division.js`
 - Usage, supported attributes, examples, and layout contract: `public/artifact/README.md`
 
 The component uses exact integer arithmetic, keeps brought-down digits and remainders aligned by place value, supports decimal quotient continuation and optional rounding, and puts oversized work inside a horizontal scroll viewport instead of compressing or wrapping its digits.
 
 The GitHub Actions workflow runs a JavaScript syntax check and artifact regression tests before the application build. Tests cover `578 ÷ 5`, `19879 ÷ 18`, `73 ÷ 8`, `29 ÷ 7` to three decimal places, rounding, zero, wide integers, and division by zero.
+
+
+## Content architecture
+
+Each lesson is a browser package under `public/lessons/<lesson-id>/`; its HTML shell, styles, scripts, and supporting media are separated. Reusable math components live under `public/artifact/<artifact-id>/`. Tests stay outside `public/`.
+
+```text
+public/
+├── assets/brand-mark.svg
+├── lessons/division/
+│   ├── index.html
+│   └── assets/lesson.css, lesson.js
+└── artifact/long-division/
+    ├── index.html
+    └── assets/reference.css, long-division.css, long-division.js
+tests/artifacts/long-division.test.mjs
+```

@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node --check public/artifact/long-division.js
-      - run: node public/artifact/test.mjs
+      - run: node --check public/artifact/long-division/assets/long-division.js
+      - run: node tests/artifacts/long-division.test.mjs
       - run: npm install
       - run: npm run build
