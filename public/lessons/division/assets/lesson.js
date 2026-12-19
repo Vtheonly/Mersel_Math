@@ -293,13 +293,18 @@
   ];
   let gameThemeId = "apple";
 
-  /* ===================== Lesson Data (6 Examples, 6 Click-Controlled Steps Each) ===================== */
+  /* ===================== Lesson Data (6 Click-Controlled Steps Each) ===================== */
   const EXAMPLES = [
     { id: "15-3", a: 15, b: 3, tag: "تمهيد" },
     { id: "54-6", a: 54, b: 6, tag: "" },
     { id: "73-8", a: 73, b: 8, tag: "باقٍ" },
     { id: "72-5", a: 72, b: 5, tag: "قفزة 10×" },
     { id: "82-6", a: 82, b: 6, tag: "قفزة 10×" },
+    { id: "24-4", a: 24, b: 4, tag: "" },
+    { id: "17-5", a: 17, b: 5, tag: "باقٍ" },
+    { id: "36-9", a: 36, b: 9, tag: "" },
+    { id: "95-12", a: 95, b: 12, tag: "باقٍ" },
+    { id: "84-7", a: 84, b: 7, tag: "" },
     { id: "64-8", a: 64, b: 8, tag: "" },
   ];
 
@@ -464,50 +469,27 @@
       return `<div style="padding:18px;font-weight:700;color:var(--muted)">العدد <span class="num">0</span> — لا توجد قفزات!</div>`;
     }
 
+    // Keep a single linear scale. Combine jumps when individual ticks would collide.
     const hops = [];
-    if (q === 0) {
-      hops.push({ from: 0, to: b, label: `+${b}`, over: true, turbo: false });
-    } else if (q <= 10) {
-      for (let i = 1; i <= q; i++) {
-        hops.push({
-          from: (i - 1) * b,
-          to: i * b,
-          label: `+${b}`,
-          turbo: false,
-          idx: i,
-        });
+    let pos = 0;
+    function addHop(count, over = false) {
+      const jump = count * b;
+      hops.push({ from: pos, to: pos + jump, over, turbo: count > 1,
+        label: count > 1 ? `+${jump}` : `+${b}` });
+      pos += jump;
+    }
+    if (!q) addHop(1, true);
+    else if (q > 14) {
+      for (let i = 1; i <= 5; i++) {
+        addHop(Math.floor(i * q / 5) - Math.floor((i - 1) * q / 5));
       }
     } else {
-      const tens = Math.floor(q / 10);
-      let pos = 0;
-      if (tens >= 1) {
-        const jump = tens * 10 * b;
-        hops.push({
-          from: 0,
-          to: jump,
-          label: `${tens * 10}× = +${jump}`,
-          turbo: true,
-        });
-        pos = jump;
-      }
-      const remQ = q - tens * 10;
-      for (let i = 1; i <= remQ; i++) {
-        hops.push({ from: pos, to: pos + b, label: `+${b}`, turbo: false });
-        pos += b;
-      }
+      if (q > 10) addHop(10);
+      while (pos < used) addHop(1);
     }
 
-    const maxVal = Math.max(
-      a,
-      used,
-      q === 0 ? b : q * b + Math.max(b * 0.4, r),
-    );
-    const axisMax = Math.ceil(maxVal * 1.08);
-    const W = 560,
-      H = 205,
-      L = 34,
-      R = 30,
-      baseY = 148;
+    const W = 440, H = 179, L = 22, R = 24, baseY = 133;
+    const axisMax = Math.max(a, b);
     const toX = (v) => L + (v / axisMax) * (W - L - R);
 
     let arcs = "";
@@ -516,7 +498,7 @@
       const x1 = toX(h.from),
         x2 = toX(h.to);
       const span = Math.max(20, x2 - x1);
-      const arcH = h.turbo ? 94 : Math.min(72, Math.max(36, span * 0.56));
+      const arcH = h.turbo ? 76 : Math.min(72, Math.max(36, span * 0.56));
       const midX = (x1 + x2) / 2;
       const ctrlY = baseY - arcH;
       const stroke = h.over ? "#cf483a" : h.turbo ? "#6d4aa6" : "#1d8a5b";
@@ -526,56 +508,50 @@
       const cls = animate && !REDUCED && !h.over ? "nl-arc" : "";
       const labelColor = h.over ? "#b42e20" : h.turbo ? "#5b3694" : "#156d47";
       const labelY = Math.max(22, baseY - arcH * 0.62 - 6);
-      const lblText = h.turbo
-        ? h.label
-        : hops.length <= 7 || i === 0 || i === hops.length - 1 || i % 2 === 1
-          ? h.label
-          : "";
+      const lblText = h.label;
       arcs += `
       <path class="${cls}" pathLength="100" d="M ${x1} ${baseY} Q ${midX} ${ctrlY} ${x2} ${baseY}"
         fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" ${dashAttr}
         style="animation-delay:${delay}s"/>
       ${
         lblText
-          ? `<text x="${midX}" y="${labelY}" text-anchor="middle" fill="${labelColor}" font-family="Fredoka,sans-serif" font-size="${h.turbo ? 15 : 13}" font-weight="700"
+          ? `<text x="${midX}" y="${labelY}" text-anchor="middle" fill="${labelColor}" font-family="Fredoka,sans-serif" font-size="${h.turbo ? 15 : 13.5}" font-weight="700"
         ${animate && !REDUCED ? `opacity="0" style="animation:fadeIn .25s ${delay}s forwards"` : ""}>${lblText}</text>`
           : ""
       }
     `;
       const isLast = !h.over && i === hops.length - 1;
-      const showNum =
-        h.over || isLast || h.turbo || hops.length <= 6 || i % 2 === 1;
-      const tickY =
-        baseY + (i % 2 === 1 && hops.length > 6 && !isLast ? 34 : 22);
+      const tickY = baseY + (i % 2 === 0 && hops.length > 6 && !isLast ? 38 : 24);
       points += `
       <circle cx="${x2}" cy="${baseY}" r="${isLast ? 8 : 5.5}" fill="${h.over ? "#cf483a" : isLast ? "#f4b93b" : "#1d8a5b"}" stroke="#fff" stroke-width="2"
         ${animate && !REDUCED ? `opacity="0" style="animation:fadeIn .2s ${(Number(delay) + 0.18).toFixed(2)}s forwards"` : ""}/>
       ${isLast ? `<circle cx="${x2}" cy="${baseY}" r="14" fill="none" stroke="#f4b93b" stroke-width="3" opacity=".75"/>` : ""}
-      ${showNum ? `<text x="${x2}" y="${tickY}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="${isLast ? 17 : 13.5}" font-weight="700" fill="${h.over ? "#b42e20" : isLast ? "#9e5c04" : "#284c3c"}">${h.to}</text>` : ""}
+      <text x="${x2}" y="${tickY}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="${isLast ? 17 : 13.5}" font-weight="700" fill="${h.over ? "#b42e20" : isLast ? "#9e5c04" : "#284c3c"}">${h.to}</text>
     `;
     });
 
     const wallX = toX(a);
-    const gapBadge =
-      r > 0 && q > 0
-        ? `<line x1="${toX(used)}" y1="${baseY}" x2="${wallX}" y2="${baseY}" stroke="#d67d12" stroke-width="6" stroke-linecap="round"/>
-       <rect x="${Math.min(W - 88, Math.max(8, (toX(used) + wallX) / 2 - 34))}" y="${baseY - 40}" width="68" height="22" rx="11" fill="#fff3db" stroke="#e4a836" stroke-width="2"/>
-       <text x="${Math.min(W - 54, Math.max(42, (toX(used) + wallX) / 2))}" y="${baseY - 25}" text-anchor="middle" font-family="IBM Plex Sans Arabic,sans-serif" font-size="11.5" font-weight="700" fill="#8f5406">باقي ${r}</text>`
-        : "";
+    const badgeX = Math.min(W - 45, Math.max(45, (toX(used) + wallX) / 2));
+    const gapBadge = r ? `
+      <line x1="${toX(used)}" y1="${baseY}" x2="${wallX}" y2="${baseY}" stroke="#d67d12" stroke-width="5"/>
+      <rect x="${badgeX - 40}" y="35" width="80" height="24" rx="12" fill="#fff3db" stroke="#e4a836"/>
+      <text direction="rtl" x="${badgeX}" y="52" text-anchor="middle" font-size="14" font-weight="700" fill="#8f5406">الباقي ${r}</text>` : "";
 
     return `
   <div class="nl-wrap">
-    <svg class="nl-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="خط الأعداد للقسمة ${a} على ${b}">
+    <svg class="nl-svg" direction="ltr" style="direction:ltr" viewBox="0 0 ${W} ${H}" role="img" aria-label="خط الأعداد للقسمة ${a} على ${b}">
       <line x1="${L - 8}" y1="${baseY}" x2="${W - R + 8}" y2="${baseY}" stroke="#c9c2af" stroke-width="5" stroke-linecap="round"/>
-      <line x1="${wallX}" y1="30" x2="${wallX}" y2="${baseY + 46}" stroke="#216ca8" stroke-width="3" stroke-dasharray="6 5"/>
+      <line x1="${wallX}" y1="30" x2="${wallX}" y2="${baseY}" stroke="#216ca8" stroke-width="3" stroke-dasharray="6 5"/>
       <rect x="${Math.max(6, Math.min(W - 56, wallX - 24))}" y="8" width="48" height="24" rx="12" fill="#216ca8"/>
       <text x="${Math.max(30, Math.min(W - 32, wallX))}" y="25" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14" font-weight="700" fill="#fff">${a}</text>
       ${arcs}
-      ${gapBadge}
       <circle cx="${L}" cy="${baseY}" r="6" fill="#284c3c"/>
       <text x="${L}" y="${baseY + 23}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14" font-weight="700" fill="#284c3c">0</text>
       ${points}
+      ${gapBadge}
+      <circle cx="${wallX}" cy="${baseY}" r="4" fill="#216ca8" stroke="white" stroke-width="1.5"/>
     </svg>
+    <div class="num" dir="ltr" style="text-align:center;font-weight:700">${q} × ${b}${r ? ` + ${r}` : ""} = ${a}</div>
   </div>`;
   }
 
@@ -742,7 +718,7 @@
     } else if (s.kind === "numberline") {
       stage.innerHTML = `
       <div class="live-stats">
-        <div class="stat-chip"><span>كل قفزة:</span><b class="c-dvs">+${b}</b></div>
+        <div class="stat-chip"><span>كل قفزة:</span><b dir="ltr" class="c-dvs">+${b}</b></div>
         <div class="stat-chip spotlight"><span>وصلنا إلى:</span><b class="c-quo">${used}</b></div>
         <div class="stat-chip"><span>الجدار:</span><b class="c-div">${a}</b></div>
       </div>
@@ -1111,6 +1087,11 @@
     [37, 6],
     [50, 7],
     [100, 9],
+    [73, 8],
+    [3, 8],
+    [96, 12],
+    [125, 5],
+    [999, 99],
   ];
   let labView = "groups";
 

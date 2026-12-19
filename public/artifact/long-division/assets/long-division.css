@@ -9,53 +9,43 @@ division-artifact {
   margin: 10px auto;
 }
 
+division-artifact .ma-stage-viewport {
+  container-type: inline-size;
+  direction: ltr;
+  padding-inline: 6px;
+}
+
 .da-operation {
-  width: max-content;
-  min-width: 100%;
+  /* Share a baseline and reserve the full quotient even before it appears. */
+  --cell: clamp(13px, min(9cqi, (100cqi - 90px) / (var(--digits) + 1)), 29px);
+  --left: calc((var(--digits) + 1) * var(--cell) + 5px);
+  --right: max(72px, calc(100cqi - var(--left) - 10px));
+  --size: min(26px, calc(var(--cell) * .88));
   display: grid;
-  grid-template-columns: max-content 3px minmax(108px, max-content);
-  align-items: stretch;
-  justify-content: center;
-  gap: 10px;
+  grid-template-columns: var(--left) 3px max-content;
+  width: max-content;
+  margin-inline: auto;
   direction: ltr;
 }
 
-.da-work {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  min-width: 0;
+.da-work { padding-right: 5px; }
+.da-work-label, .da-answer-label {
+  display: grid;
+  place-items: center;
   direction: rtl;
-}
-
-.da-work-label {
-  direction: rtl;
-  text-align: right;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--mm-muted, #5f7167);
-  margin: 0 0 8px;
-  width: 100%;
-}
-
-.da-work-grid {
-  --cols: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  width: max-content;
-  padding: 4px 0 6px;
+  height: 23px;
 }
 
 .da-row {
   direction: ltr;
   display: grid;
-  grid-template-columns: 1.05rem repeat(var(--cols), 1.5rem);
+  grid-template-columns: repeat(calc(var(--cols) + 1), var(--cell));
   align-items: center;
-  min-height: 2.05rem;
-  width: max-content;
-  border-radius: 9px;
-  transition: background 0.2s ease;
+  height: 36px;
+  border-radius: 8px;
 }
 
 .da-row.is-active {
@@ -134,7 +124,7 @@ division-artifact {
   background: var(--mm-rem-soft, #fff4dc);
   border-inline-start: 3px solid var(--mm-rem, #c9730c);
   padding: 8px 11px;
-  margin: 6px 0;
+  margin: 2px 0;
   border-radius: 9px;
   max-width: 100%;
 }
@@ -147,32 +137,22 @@ division-artifact {
 }
 
 .da-answer-house {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  min-width: 108px;
-  padding-top: 8px;
+  width: clamp(72px, calc(var(--answer) * 21px + 24px), var(--right));
   text-align: center;
 }
-
 .da-answer-part {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  align-items: center;
-  padding: 4px 6px;
+  display: grid;
+  justify-items: center;
 }
-
-.da-answer-label {
-  font-size: 11.5px;
-  color: var(--mm-muted, #5f7167);
-  font-weight: 700;
-}
+.da-digit, .da-original .da-digit, .da-sign { font-size: var(--size); }
 
 .da-divisor,
 .da-quotient {
   font-family: var(--mm-font-mono, monospace);
-  font-size: clamp(22px, 3.8vw, 32px);
+  height: 36px;
+  display: grid;
+  align-items: center;
+  font-size: var(--size);
   line-height: 1.3;
   font-weight: 800;
   direction: ltr;
@@ -183,13 +163,14 @@ division-artifact {
 }
 .da-quotient {
   color: var(--mm-quo, #1d865b);
-  display: inline-flex;
-  gap: 2px;
+  display: flex;
+  justify-content: center;
+  font-size: clamp(12px, calc((var(--right) - 8px) / var(--answer) * 1.48), var(--size));
 }
 
 .da-q-char {
   display: inline-block;
-  padding: 0 3px;
+  padding: 0;
   border-radius: 7px;
 }
 .da-q-char.pending {
@@ -205,7 +186,7 @@ division-artifact {
   height: 2.5px;
   background: var(--mm-ink, #172d24);
   width: 100%;
-  margin: 6px 0;
+  margin: 2px 0;
 }
 
 /* Footer Summary, Decimals, Verification, Multiples */
@@ -370,27 +351,25 @@ division-artifact {
 }
 
 @media (min-width: 560px) {
-  .da-operation {
-    gap: 16px;
-    grid-template-columns: max-content 3px minmax(136px, max-content);
-  }
-  .da-answer-house {
-    min-width: 136px;
-  }
-  .da-row {
-    grid-template-columns: 1.35rem repeat(var(--cols), 1.8rem);
-    min-height: 2.35rem;
-  }
-  .da-digit {
-    font-size: 24px;
-  }
-  .da-original .da-digit {
-    font-size: 26px;
-  }
-  .da-sign {
-    font-size: 21px;
-  }
   .da-multiples-row {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .da-brought .just-down { animation: daDrop .34s ease-out both; }
+  .da-q-char.is-new { animation: daReveal .23s .28s both; }
+  .da-subtract.is-active { animation: daReveal .25s .48s both; }
+  .da-subtract.is-active + .da-rule-row .da-rule {
+    transform-origin: right;
+    animation: daRule .22s .68s both;
+  }
+  .da-subtract.is-active + .da-rule-row + .da-row,
+  .da-decimal-row.is-active { animation: daReveal .26s .85s both; }
+}
+@keyframes daDrop { from { opacity: 0; transform: translateY(-36px); } }
+@keyframes daReveal { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes daRule { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  division-artifact * { animation: none !important; transition: none !important; }
 }

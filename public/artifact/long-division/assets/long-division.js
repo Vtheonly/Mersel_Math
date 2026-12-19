@@ -91,7 +91,9 @@
         revealIntCount: 0,
         revealDecCount: 0,
         title: "تهيئة العملية: نقرأ من اليسار إلى اليمين",
-        lookText: m.skipped
+        lookText: !m.intSteps.length
+          ? `المقسوم ${m.aText} أصغر من ${m.bText}، فلا توجد مجموعة كاملة.`
+          : m.skipped
           ? `نبدأ من اليسار: العدد ${m.skipped} أصغر من ${m.bText}، لذا نضم إليه الرقم التالي لنبدأ بالعدد ${firstTarget}.`
           : `نبدأ بأول منزلة من اليسار في المقسوم (${m.aText}) ونقارنها بالمقسوم عليه (${m.bText}).`,
         focusValue: `${m.aText} ÷ ${m.bText}`,
@@ -230,25 +232,19 @@
         ),
       ];
 
-      if (m.skipped && revealInt === 0 && m.intSteps.length > 0) {
-        workRows.push(
-          `<div class="da-work-note">الجزء <b class="mm-num">${m.skipped}</b> أصغر من <b class="mm-num">${m.bText}</b>؛ نضم إليه الرقم التالي.</div>`,
-        );
-      }
-
       for (let i = 0; i < revealInt; i++) {
         const st = m.intSteps[i];
         const isCurrent = i === activeIntIdx;
         workRows.push(
           rowHTML(
             st.productText,
-            st.start,
+            st.index + 1 - st.productText.length,
             m.columns,
             `da-subtract${isCurrent ? " is-active" : ""}`,
             "−",
           ),
         );
-        workRows.push(ruleHTML(st.start, st.productText.length, m.columns));
+        workRows.push(ruleHTML(st.start, st.currentText.length, m.columns));
 
         const next = m.intSteps[i + 1];
         if (next && i + 1 < revealInt) {
@@ -265,13 +261,11 @@
             ),
           );
         } else if (!next && showFinalRem) {
-          const remText = m.integerRemainder
-            .toString()
-            .padStart(st.index + 1, "0");
+          const remText = m.integerRemainder.toString();
           workRows.push(
             rowHTML(
               remText,
-              0,
+              m.columns - remText.length,
               m.columns,
               `da-remainder${isCurrent ? " is-active" : ""}`,
             ),
@@ -280,18 +274,12 @@
           workRows.push(
             rowHTML(
               st.remainderText,
-              st.start,
+              st.index + 1 - st.remainderText.length,
               m.columns,
               `da-brought${isCurrent ? " is-active" : ""}`,
             ),
           );
         }
-      }
-
-      if (m.intSteps.length === 0) {
-        workRows.push(
-          `<div class="da-work-note">العدد <b class="mm-num">${m.aText}</b> أصغر من <b class="mm-num">${m.bText}</b>؛ الناتج الصحيح <b class="mm-num">0</b> والباقي <b class="mm-num">${m.aText}</b>.</div>`,
-        );
       }
 
       const fullIntQ = m.integerQuotient;
@@ -307,7 +295,7 @@
               .replace(/^0+(?=\d)/, "") || (revealInt > 0 ? "0" : "");
 
       let qHTML = "";
-      if (showFull) {
+      if (showFull || step.type === "verify") {
         qHTML = `<span class="da-q-char">${m.quotientDisplay}</span>`;
       } else {
         if (m.intSteps.length === 0) {
@@ -331,9 +319,9 @@
       }
 
       return `
-        <div class="da-operation">
+        <div class="da-operation" style="--digits:${m.columns};--answer:${Math.max(m.bText.length, m.quotientPlain.length, m.quotientDisplay.length)}">
           <div class="da-work">
-            <div class="da-work-label">خطوات الحل · من اليسار إلى اليمين</div>
+            <div class="da-work-label">المقسوم</div>
             <div class="da-work-grid" style="--cols:${m.columns}">${workRows.join("")}</div>
           </div>
           <div class="da-wall" aria-hidden="true"></div>

@@ -1,0 +1,23 @@
+name: Division PWA
+on:
+  push:
+    paths:
+      - 'public/artifact/**'
+      - 'public/lessons/division/**'
+      - 'public/sw.js'
+      - 'tests/division.py'
+      - '.github/workflows/division.yml'
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install playwright==1.51.0
+      - run: |
+          python -m http.server 8517 --directory public --bind 127.0.0.1 >/tmp/server.log 2>&1 &
+          python -u tests/division.py

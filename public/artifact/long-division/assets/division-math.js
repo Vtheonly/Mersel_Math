@@ -70,7 +70,7 @@
       const product = quotientDigit * divisor;
       remainder = current - product;
 
-      const currentText = current.toString().padStart(index + 1, "0");
+      const currentText = current.toString();
       const start = index - currentText.length + 1;
 
       intSteps.push({
@@ -83,9 +83,9 @@
         start,
         quotientDigit: quotientDigit.toString(),
         productNum: product,
-        productText: product.toString().padStart(currentText.length, "0"),
+        productText: product.toString(),
         remainderNum: remainder,
-        remainderText: remainder.toString().padStart(currentText.length, "0"),
+        remainderText: remainder.toString(),
         nextDigit: index + 1 < digits.length ? digits[index + 1] : null,
       });
       quotientDigits += quotientDigit.toString();

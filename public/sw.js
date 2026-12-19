@@ -1,4 +1,4 @@
-const CACHE = "mersel-math-v5";
+const CACHE = "mersel-math-v6";
 
 const CORE_ASSETS = [
   "/",
@@ -74,7 +74,7 @@ self.addEventListener("activate", (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)),
+          keys.filter((key) => key.startsWith("mersel-math-") && key !== CACHE).map((key) => caches.delete(key)),
         ),
       )
       .then(() => self.clients.claim()),

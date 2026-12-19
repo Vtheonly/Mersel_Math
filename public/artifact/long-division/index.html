@@ -235,12 +235,24 @@
         <h2 style="margin:0 0 12px;font-size:17px">
           جرّب أي عملية قسمة مطوّلة
         </h2>
+        <label class="pg-field" style="margin-bottom:12px">أمثلة جاهزة
+          <select id="pgExamples" dir="rtl" style="direction:rtl">
+            <option value="">اختر مثالًا أو أدخل أعدادك</option>
+            <option value="84,4,0">قسمة تامة · 84 ÷ 4</option>
+            <option value="73,8,0">باقٍ صغير · 73 ÷ 8</option>
+            <option value="1005,5,0">صفر وسط الحاصل · 1005 ÷ 5</option>
+            <option value="4320,12,0">مقسوم عليه من رقمين · 4320 ÷ 12</option>
+            <option value="3,8,3">حاصل أصغر من واحد · 3 ÷ 8</option>
+            <option value="125,4,2">فاصلة عشرية · 125 ÷ 4</option>
+            <option value="999999,999,0">ستة أرقام · 999999 ÷ 999</option>
+          </select>
+        </label>
         <div class="pg-controls">
           <label class="pg-field"
             >المقسوم
             <input
               id="pgA"
-              type="number"
+              type="number" required
               value="578"
               min="0"
               max="999999"
@@ -250,7 +262,7 @@
             >المقسوم عليه
             <input
               id="pgB"
-              type="number"
+              type="number" required
               value="5"
               min="1"
               max="999"
@@ -260,7 +272,7 @@
             >منازل عشرية
             <input
               id="pgP"
-              type="number"
+              type="number" required
               value="0"
               min="0"
               max="6"
@@ -348,20 +360,26 @@
     </nav>
 
     <script>
-            document.getElementById("pgApply").addEventListener("click", () => {
-              const art = document.getElementById("pgArtifact");
-              const rawA = document.getElementById("pgA").value || "0";
-              const rawB = document.getElementById("pgB").value || "1";
-              const rawP = document.getElementById("pgP").value || "0";
-              const rawR = document.getElementById("pgR").value || "down";
-
-              // Attribute batching in artifact-core.js resets activeStep to 0 cleanly
-              art.setAttribute("dividend", rawA);
-              art.setAttribute("divisor", rawB);
-              art.setAttribute("precision", rawP);
-              art.setAttribute("rounding", rawR);
-              window.MerselProgress?.setRecentModule?.("long-division-ref");
-            });
+      const examples = document.getElementById("pgExamples");
+      const fields = ["pgA", "pgB", "pgP", "pgR"].map(id => document.getElementById(id));
+      function applyDivision() {
+        if (!fields.every(field => field.reportValidity())) return;
+        const art = document.getElementById("pgArtifact");
+        art.activeStep = 0;
+        art.showComplete = false;
+        ["dividend", "divisor", "precision", "rounding"].forEach((key, i) => {
+          art.setAttribute(key, fields[i].value);
+        });
+        art.render();
+        window.MerselProgress?.setRecentModule?.("long-division-ref");
+      }
+      fields.forEach(field => field.addEventListener("input", () => examples.value = ""));
+      examples.addEventListener("change", () => {
+        if (!examples.value) return;
+        [...examples.value.split(","), "down"].forEach((value, i) => fields[i].value = value);
+        applyDivision();
+      });
+      document.getElementById("pgApply").addEventListener("click", applyDivision);
     </script>
   </body>
 </html>
