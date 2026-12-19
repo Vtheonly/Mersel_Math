@@ -30,9 +30,14 @@ assert.match(basic, /5 × 10/);
 
 const multiDigit = render({ dividend: "19879", divisor: "18", "show-multiples": "" });
 assert.match(multiDigit, /19879 = \(18 × 1104\) \+ 7/);
-for (const partial of ["018", "0007", "00079", "00072", "00007"]) {
-  assert.ok(multiDigit.includes(">" + partial + "</span>"), "place-value row " + partial);
-}
+const workRows = (className) => [...multiDigit.matchAll(
+  new RegExp('<div class="da-row ' + className + '"[^>]*>([\\\\s\\\\S]*?)</div>', "g")
+)].map(match => match[1].replace(/<[^>]*>/g, "").replace("−", ""));
+assert.deepEqual(workRows("da-subtract"), ["18", "018", "0000", "00072"]);
+assert.deepEqual(workRows("da-brought"), ["018", "0007", "00079"]);
+const remainderRow = [...multiDigit.matchAll(/<div class="da-row da-remainder"[^>]*>([\\\\s\\\\S]*?)<\\\\/div>/g)];
+assert.equal(remainderRow.length, 1);
+assert.equal(remainderRow[0][1].replace(/<[^>]*>/g, ""), "00007");
 
 const remainder = render({ dividend: "73", divisor: "8" });
 assert.match(remainder, /73 = \(8 × 9\) \+ 1/);
