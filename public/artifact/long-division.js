@@ -48,9 +48,9 @@
       const quotientDigit = current / divisor;
       const product = quotientDigit * divisor;
       remainder = current - product;
-      const currentText = before === 0n && index > 0
-        ? "0" + digits[index]
-        : current.toString();
+      // Preserve every place-value column that has already been brought down.
+      // Example: after 19 - 18, bringing down 8 is written as 018, not 18.
+      const currentText = current.toString().padStart(index + 1, "0");
 
       steps.push({
         index,
@@ -178,10 +178,10 @@
         if (next) {
           workRows.push(rowHTML(next.currentText, next.start, columns, "da-brought"));
         } else {
-          const remainderText = r.toString();
+          const remainderText = r.toString().padStart(step.index + 1, "0");
           workRows.push(rowHTML(
             remainderText,
-            step.index - remainderText.length + 1,
+            0,
             columns,
             "da-remainder"
           ));
