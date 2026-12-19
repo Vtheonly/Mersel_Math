@@ -50,3 +50,7 @@ footer b{color:#506b58}
  .hub-section-head{margin-top:28px}.subject-section{padding:15px}.module-grid{grid-template-columns:1fr;gap:9px}.module-card{min-height:160px;padding:14px 15px}
  .hub-note{align-items:flex-start}
 }
+
+/* Reusable long-division reference card */
+.artifact-module{text-decoration:none;color:inherit}
+.artifact-module:focus-visible{outline:3px solid #d8a75d;outline-offset:3px}
