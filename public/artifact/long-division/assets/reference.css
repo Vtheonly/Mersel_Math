@@ -2,3 +2,10 @@
 main{max-width:1000px;margin:auto;padding:28px 18px 70px}
 h1{font-size:28px;margin:0 0 7px}.intro{color:#68786d;font-size:13px;line-height:1.8;margin:0 0 22px}
 .example{margin:22px 0 30px}.example h2{font-size:15px;margin:0 0 8px}.example p{font-size:12px;color:#718078;margin:0 0 10px}
+
+.reference-hero{display:flex;align-items:center;gap:15px;padding:17px 18px;margin-bottom:24px;background:#fff;border:1px solid #dce5da;border-radius:18px;box-shadow:0 4px 0 #e7e1d2}
+.reference-symbol{width:66px;height:66px;flex:0 0 66px;display:grid;place-items:center;border-radius:19px;background:#1f5a45;color:#fff;font-family:Arial,sans-serif;font-size:51px;font-weight:500;line-height:1}
+.reference-hero h1{font-size:clamp(19px,4vw,27px);margin:0 0 5px;color:#1f5a45}
+.reference-hero .intro{margin:0;line-height:1.8}
+.division-symbol{font-family:Arial,sans-serif;font-size:23px;font-weight:700;line-height:1}
+@media(max-width:420px){.reference-hero{gap:11px;padding:13px}.reference-symbol{width:54px;height:54px;flex-basis:54px;font-size:42px}}
