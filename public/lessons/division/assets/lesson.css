@@ -926,3 +926,6 @@ footer b{font-family:var(--font-num);color:var(--brand)}
 }
 
 .mark img{display:block;width:100%;height:100%;object-fit:contain}
+
+/* Clear division mark used by the written-reference shortcut */
+.artifact-link .division-symbol{font-family:Arial,sans-serif;font-size:23px;font-weight:700;line-height:1;display:inline-block;min-width:17px;text-align:center}
