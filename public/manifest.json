@@ -1,5 +1,5 @@
 {
-  "name": "مفتاح القسمة", "short_name": "القسمة", "lang": "ar", "dir": "rtl",
+  "name": "Mersel Math — تعلّم الرياضيات", "short_name": "Mersel Math", "lang": "ar", "dir": "rtl",
   "start_url": "/", "display": "standalone", "background_color": "#f7f5ef", "theme_color": "#f7f5ef",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }
