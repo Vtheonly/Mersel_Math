@@ -10,14 +10,14 @@
 
   function paintBucketSVG(fillPct) {
     const clamped = Math.max(0, Math.min(100, fillPct));
-    const liquidH = (clamped / 100) * 56;
-    const liquidY = 88 - liquidH;
+    const liquidH = (clamped / 100) * 60;
+    const liquidY = 92 - liquidH;
     return `
       <svg width="96" height="106" viewBox="0 0 96 106" aria-hidden="true">
         <path d="M18 30 Q48 8 78 30" fill="none" stroke="#5f7167" stroke-width="4" stroke-linecap="round"/>
         <path d="M16 30 L80 30 L74 92 Q48 99 22 92 Z" fill="#f3efe4" stroke="#172d24" stroke-width="3" stroke-linejoin="round"/>
         <clipPath id="mwBucketClip"><path d="M19 32 L77 32 L71 89 Q48 95 25 89 Z"/></clipPath>
-        <rect x="14" y="${liquidY}" width="68" height="${liquidH + 10}" fill="#2a9166" clip-path="url(#mwBucketClip)"/>
+        <rect x="14" y="${liquidY}" width="68" height="${liquidH}" fill="#2a9166" clip-path="url(#mwBucketClip)"/>
         <ellipse cx="48" cy="30" rx="32" ry="6" fill="#fff" stroke="#172d24" stroke-width="2.5"/>
         <text x="48" y="65" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14" font-weight="700" fill="#172d24">${Math.round(clamped)}%</text>
       </svg>`;
@@ -34,6 +34,10 @@
     const remaining = card.querySelector("[data-left]");
     const readout = card.querySelector("[data-live]");
     const start = performance.now();
+    const drop = 210, stagger = 38;
+    const completed = card.querySelector("[data-complete]");
+    const operation = card.querySelector("[data-operation]");
+    let lastPlaced = -1;
     let frame, drag, time = animate && !matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : Infinity;
     function draw() {
       const W = canvas.clientWidth, H = canvas.clientHeight;
@@ -65,17 +69,33 @@
         face([[-.4,-.85],[b+.4,-.85],[b+.4,.85],[-.4,.85]].map(([x,z])=>project(x-b/2,0,z)),
           "#6c957a66","#689775");
       }
-      const settled = Math.min(b,Math.max(0,Math.floor((time-400)/145)+1));
+      const settled = Math.min(b,Math.max(0,Math.floor((time-drop)/stagger)+1));
       const placed = rows ? first + settled : 0;
-      counter.textContent=placed;
-      remaining.textContent=total-placed;
-      readout.textContent=rows ? total+" − "+placed+" = "+(total-placed) : total+" ÷ "+b+" = ?";
+      if (lastPlaced !== placed) {
+        lastPlaced = placed;
+        const groups = Math.floor(placed/b);
+        const left = total - placed;
+        const done = left < b;
+        counter.textContent = placed;
+        remaining.textContent = left;
+        completed.textContent = groups;
+        operation.textContent = total+" ÷ "+b+" = "+(done ? groups : "؟");
+        card.querySelector("[data-remainder]").textContent = done && left ? "والباقي "+left : "";
+        readout.textContent = done
+          ? total+" = "+b+" × "+groups+(left ? " + "+left : "")
+          : placed && placed%b===0 ? total+" = "+groups+" × "+b+" + "+left
+          : total+" − "+placed+" = "+left;
+        card.querySelector("[data-reason]").textContent = done
+          ? left ? `الباقي ${left} أصغر من ${b}، فلا نعدّ الصفّ الأصفر. نحتاج إلى ${b-left} طوبات لإكماله.`
+                 : "استعملنا كل الطوب. عدد الصفوف الكاملة هو حاصل القسمة، والباقي صفر."
+          : `صفوف كاملة: ${groups} · كلما جمعنا ${b} طوبة أضفنا صفًّا واحدًا.`;
+      }
       for (let r=0;r<Math.max(1,rows+(extra?1:0));r++) {
         for(let k=0;k<b;k++) {
           const j=s>0?b-1-k:k;
           const rem = r>=rows, ghost = rem && j>=extra;
           const fresh = r===rows-1 || (rem && !ghost);
-          const t=fresh ? Math.min(1,Math.max(0,(time-(j+(rem?b:0))*145)/400)) : 1;
+          const t=fresh ? Math.min(1,Math.max(0,(time-(j+(rem?b:0))*stagger)/drop)) : 1;
           if(t===0) continue;
           const x=j-b/2+.018, y=r*.55+(1-t)**2*2.6;
           const p=(dx,dy,dz)=>project(x+dx,y+dy,dz);
@@ -100,7 +120,7 @@
     }
     function tick(now) {
       time=now-start;draw();
-      if(time<400+(b+extra)*145) frame=requestAnimationFrame(tick);
+      if(time<drop+(b+extra)*stagger) frame=requestAnimationFrame(tick);
     }
     const observer=new ResizeObserver(draw);
     observer.observe(canvas);
@@ -146,7 +166,15 @@
       ...initialOpts,
     };
 
-    let scene;
+    let scene, paintLimit = 0;
+    function navigatePaint(action, index) {
+      if (state.mode !== "paint") return false;
+      if (action === "next") state.litersUsed = state.litersUsed === paintLimit ? 0 : state.litersUsed+1;
+      if (action === "prev") state.litersUsed = Math.max(0,state.litersUsed-1);
+      if (action === "step") state.litersUsed = Math.max(0,Math.min(index,paintLimit));
+      render(action !== "prev");
+      return true;
+    }
     function render(animate = false) {
       scene?.stop();
       const a = Math.max(0, Math.floor(Number(state.totalBricks) || 0));
@@ -177,7 +205,21 @@
         const fillPct = 100 * available / bucketsNeeded;
         const winIdxSet = winArea === 2 ? new Set([w + 1, w + 2]) : new Set();
 
-        const previous = Math.max(0, paintedNow - Math.min(cov, totalArea-(state.litersUsed-1)*cov));
+        paintLimit = bucketsNeeded;
+        const previous = Math.max(0,(state.litersUsed-1)*cov);
+        const done = remArea === 0;
+        const fraction = totalArea % cov;
+        const measure = Number.isInteger(exactLiters*1000) ? String(exactLiters)
+          : (exactLiters>=1 ? Math.floor(exactLiters)+" + " : "")+fraction+"/"+cov;
+        const answer = done ? measure : "؟";
+        const area = (winArea ? "("+grossArea+" − 2)" : grossArea)+(coats===2 ? " × 2" : "");
+        const question = `كل لتر يغطّي ${cov} م². كم لترًا نحتاج لطلاء ${totalArea} م²؟`;
+        const reason = done
+          ? fraction ? `للجزء الأخير من الجدار نحتاج إلى ${fraction} من أصل ${cov} أجزاء من اللتر. نشتري ${bucketsNeeded} من عبوات اللتر الواحد.`
+                     : `كوّنّا ${bucketsNeeded} مجموعات متساوية، في كل منها ${cov} م². كمية الطلاء باللتر هي ${bucketsNeeded}.`
+          : `اطلِ ${Math.min(remArea,cov)} م² في الخطوة التالية. ${remArea<cov?"سنستعمل جزءًا من اللتر فقط.":"كل مجموعة تحمل الرقم نفسه تمثّل لترًا واحدًا."}`;
+        const nextLabel = done ? "↻ أعد الطلاء" : remArea<cov ? "التالي · أكمل الطلاء" : "التالي · استعمل لترًا";
+        state.onPaint?.({question,reason,nextLabel,current:state.litersUsed,limit:paintLimit,done});
         let paintedCursor = 0;
         const sqs = Array.from({ length: grossArea }, (_, i) => {
           if (winIdxSet.has(i)) return `<span class="mw-sq window" title="نافذة">🪟</span>`;
@@ -185,8 +227,10 @@
           const second = paintedCursor + netSingle < paintedNow;
           const index = paintedCursor + (second ? netSingle : 0);
           const fresh = isPainted && index >= previous && animate;
+          const group = Math.floor(index/cov) + 1;
+          const shade = second ? ["#205688","#60438e"] : ["#19694f","#2875a2"];
           paintedCursor++;
-          return `<span class="mw-sq${isPainted ? " painted" : ""}${second?" twice":""}${fresh?" swipe":""}" style="animation-delay:${Math.max(0,index-previous)*110}ms">1م²</span>`;
+          return `<span class="mw-sq${isPainted ? " painted" : ""}${second?" twice":""}${fresh?" swipe":""}" style="--coat:${shade[(group-1)%2]};animation-delay:${Math.max(0,index-previous)*38}ms">${isPainted ? group : "1م²"}</span>`;
         }).join("");
 
         container.innerHTML = `
@@ -199,24 +243,31 @@
               <span class="mm-badge">${w} × ${h} = ${grossArea} م²</span>
             </div>
 
+            <div class="mw-math">
+              <strong dir="ltr">${totalArea} ÷ ${cov} = ${answer}</strong>
+              <span>${question}</span>
+              <b dir="ltr">${done ? "("+measure+") × "+cov+" = "+totalArea : totalArea+" − "+paintedNow+" = "+remArea}</b>
+              <span>${reason}</span>
+            </div>
             <div class="mw-paint-layout">
               <div class="mw-paint-grid" style="grid-template-columns:repeat(${w}, minmax(0,1fr));width:min(100%,${w*42+20}px)">${sqs}</div>
               <div class="mw-bucket-box">
                 ${paintBucketSVG(fillPct)}
                 <small style="font-weight:700;color:var(--mm-muted)">الباقي في الدلاء: ${+available.toFixed(3)} / ${bucketsNeeded} ل</small>
-                <button type="button" class="mm-btn mm-btn-primary mm-btn-sm" data-mw-paint-step ${remArea === 0 ? "disabled" : ""}>
-                  ${remArea === 0 ? "✓ اكتمل الطلاء" : `اطلِ ${Math.min(remArea,cov)} م²`}
+                <button type="button" class="mm-btn mm-btn-primary mm-btn-sm" data-mw-paint-step>
+                  ${nextLabel}
                 </button>
-                <button type="button" class="mm-btn mm-btn-secondary mm-btn-sm" data-mw-paint-reset>إعادة الطلاء</button>
+                <button type="button" class="mm-btn mm-btn-secondary mm-btn-sm" data-mw-paint-prev ${!state.litersUsed?"disabled":""}>السابق</button>
               </div>
             </div>
 
+            <small style="text-align:center">كل مربع يمثّل 1 م². الرقم داخل المربع يبيّن أيّ لتر استعملنا.${coats===2?" اللون البنفسجي أو الأزرق الداكن للطبقة الثانية.":""}</small>
             <div class="mw-stats">
-              <div class="mw-stat"><small>المساحة الصافية</small><b>${totalArea} م²</b></div>
+              <div class="mw-stat"><small>المساحة المطلوب طلاؤها</small><b>${totalArea} م²</b></div>
               <div class="mw-stat"><small>المطليّ الآن</small><b class="c-quo">${paintedNow} م²</b></div>
               <div class="mw-stat"><small>المتبقي</small><b class="c-rem">${remArea} م²</b></div>
-              <div class="mw-stat"><small>الدلاء اللازمة</small><b class="c-dvs">${bucketsNeeded} لتر</b></div>
-              <div class="mw-stat"><small>التكلفة (${state.bucketPriceDzd} دج/ل)</small><b>${bucketsNeeded * state.bucketPriceDzd} دج</b></div>
+              <div class="mw-stat"><small>الطلاء المستعمل</small><b class="c-dvs"><bdi dir="ltr">${done?measure:state.litersUsed}</bdi> لتر</b></div>
+              <div class="mw-stat"><small>التكلفة (${state.bucketPriceDzd} دج/ل)</small><b>${done?bucketsNeeded * state.bucketPriceDzd:"؟"} دج</b></div>
             </div>
 
             <div class="mw-sliders">
@@ -240,9 +291,9 @@
             </div>
 
             <div class="mw-orchard-fb ok" style="font-size:12.5px">
-              <b>العملية:</b> ${winArea && coats===2?"(":""}${grossArea}${winArea ? ` − ${winArea} (نافذة)` : ""}${winArea && coats===2?")":""}${coats === 2 ? ` × 2` : ""} = <b>${totalArea} م²</b>
-              &nbsp;|&nbsp; <span class="mm-num">${totalArea} ÷ ${cov} = ${exactLiters.toFixed(2).replace(/\.00$/, "")}</span> لتر
-              ${bucketsNeeded > exactLiters ? `← نشتري <b>${bucketsNeeded} دلاء كاملة</b> حتى لا ينقصنا الطلاء!` : ""}
+              <b>حساب المساحة:</b> <bdi dir="ltr">${w} × ${h} = ${grossArea}</bdi> م²
+              ${winArea || coats===2 ? ` · <bdi dir="ltr">${area} = ${totalArea}</bdi> م²` : ""}
+              ${done ? ` · التحقّق: <bdi dir="ltr">(${measure}) × ${cov} = ${totalArea}</bdi> م²` : ""}
             </div>
           </div>`;
         return;
@@ -256,13 +307,19 @@
               <button type="button" class="mw-tab" data-mw-mode="paint">🎨 طلاء الجدار</button>
             </div>
           </div>
-          <div class="mw-board">
+          <div class="mw-math">
+            <div><strong data-operation dir="ltr"></strong> <strong data-remainder></strong></div>
+            <span>لدينا ${a} طوبة. كم صفًّا كاملًا من ${b} طوبة نستطيع بناءه؟</span>
             <b data-live dir="ltr"></b>
+            <span data-reason></span>
+          </div>
+          <div class="mw-board">
             <canvas aria-label="جدار من ${shownRows} صفوف، في كل صف ${b} طوبة"></canvas>
             <small>${state.view==="front"?"عدّ الطوب من اليسار إلى اليمين":"اسحب الجدار لتدويره"}</small>
           </div>
           <div class="mw-tabs" style="justify-content:center">
             <button class="mm-btn mm-btn-primary" data-wall-next>${shownRows===fullRows?"تابع الشرح ←":"ابنِ صفًّا من "+b+" طوبة"}</button>
+            ${shownRows < fullRows-1 ? '<button class="mm-btn mm-btn-soft-blue" data-wall-finish>أكمل كل الصفوف</button>' : ""}
             ${shownRows?'<button class="mm-btn mm-btn-secondary" data-wall-replay>↻ أعد الحركة</button>':""}
           </div>
           <div class="mw-sliders">
@@ -278,7 +335,7 @@
             <div class="mw-stat"><small>الطوب الكلي</small><b class="c-div">${a}</b></div>
             <div class="mw-stat"><small>المستعمل الآن</small><b data-count class="c-quo">${usedBricks}</b></div>
             <div class="mw-stat"><small>المتبقي</small><b data-left class="c-rem">${leftBricks}</b></div>
-            <div class="mw-stat"><small>الصفوف الكاملة</small><b class="c-quo">${shownRows} / ${shownRows ? fullRows : "؟"}</b></div>
+            <div class="mw-stat"><small>الصفوف الكاملة</small><b data-complete class="c-quo">${shownRows}</b></div>
             <div class="mw-stat"><small>في كل صف</small><b class="c-dvs">${b}</b></div>
             ${rem > 0 && state.showRemainder ? `<div class="mw-stat"><small>لإكمال الصف</small><b class="c-over">+${missing}</b></div>` : ""}
           </div>
@@ -287,10 +344,12 @@
     }
 
     function onClick(e) {
+      if(e.target.closest("[data-wall-finish]")) return state.onFinish();
       if(e.target.closest("[data-wall-next]")) return state.onNext();
       if(e.target.closest("[data-wall-replay]")) return render(true);
       const modeBtn = e.target.closest("[data-mw-mode]");
       if (modeBtn) {
+        if (modeBtn.dataset.mwMode === "build" && state.onBuild) return state.onBuild();
         state.mode = modeBtn.dataset.mwMode;
         render();
         return;
@@ -306,15 +365,12 @@
         }
         return;
       }
-      if (e.target.closest("[data-mw-paint-step]")) {
-        state.litersUsed += 1;
-        render(true);
-        return;
-      }
-      if (e.target.closest("[data-mw-paint-reset]")) {
-        state.litersUsed = 0;
-        render();
-      }
+      if (e.target.closest("[data-mw-paint-step]")) navigatePaint("next");
+      if (e.target.closest("[data-mw-paint-prev]")) navigatePaint("prev");
+    }
+
+    function onChange(e) {
+      if (["wallW","wallH","coverage"].includes(e.target.dataset.mwRange)) render();
     }
 
     function onInput(e) {
@@ -330,6 +386,8 @@
         }
         if (key === "wallW" || key === "wallH" || key === "coverage") {
           state.litersUsed = 0;
+          r.previousElementSibling.textContent = r.value + (key==="coverage"?" م²":" م");
+          return;
         }
         render();
         return;
@@ -346,9 +404,11 @@
 
     container.addEventListener("click", onClick);
     container.addEventListener("input", onInput);
+    container.addEventListener("change", onChange);
     render(true);
 
     return {
+      navigatePaint,
       update(patch = {}) {
         Object.assign(state, patch);
         render();
@@ -358,6 +418,7 @@
         scene?.stop();
         container.removeEventListener("click", onClick);
         container.removeEventListener("input", onInput);
+        container.removeEventListener("change", onChange);
       },
     };
   }

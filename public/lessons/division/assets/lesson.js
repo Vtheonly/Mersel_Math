@@ -381,9 +381,9 @@
       steps[0].text = curEx.story;
       steps[0].look = "اضغط على التالي لبناء صف واحد في كل مرة.";
       steps.splice(1, 1, ...Array.from({length:q}, (_, i) => ({
-        kind:"pack", rows:i+1, mood:"wow", title:"بناء الصف " + (i+1),
+        kind:"pack", rows:i+1, mood:"wow", title:"القسمة بالتجميع · الصف " + (i+1),
         text:`استعملنا <b dir="ltr">${i+1} × ${b} = ${(i+1)*b}</b> طوبة. المتبقي <b dir="ltr">${a} − ${(i+1)*b} = ${a-(i+1)*b}</b>.`,
-        look:i+1 === q && r ? "لاحظ الطوب المتبقي والفراغات في الصف الأخير." : "انظر إلى الصف الجديد."
+        look:i+1 === q && r ? "لاحظ الطوب المتبقي والفراغات في الصف الأخير." : "كل صفّ كامل يضيف واحدًا إلى حاصل القسمة. هل بقي ما يكفي لصفّ آخر؟"
       })));
       steps.forEach((step,i)=>step.title=step.title.replace(/^\d+\./, (i+1)+"."));
     }
@@ -441,19 +441,20 @@
     const { a, b } = curEx;
     const q = Math.floor(a / b),
       r = a % b;
+    const reveal = curEx.scene === "bricks" ? curStep >= q : curStep > 0;
     const row = $("eqRow");
     row.innerHTML = `
     <button type="button" class="eq-part p-div${selectedEqPart === "div" ? " selected" : ""}" data-part="div">${a}<small>المقسوم</small></button>
     <span class="eq-op">÷</span>
     <button type="button" class="eq-part p-dvs${selectedEqPart === "dvs" ? " selected" : ""}" data-part="dvs">${b}<small>حجم المجموعة</small></button>
     <span class="eq-op">=</span>
-    <button type="button" class="eq-part p-quo${selectedEqPart === "quo" ? " selected" : ""}" data-part="quo">${curStep ? q : "؟"}<small>المجموعات</small></button>
-    ${curStep && r > 0 ? `<button type="button" class="eq-part p-rem${selectedEqPart === "rem" ? " selected" : ""}" data-part="rem">باقي ${r}<small>المتبقي</small></button>` : ""}
+    <button type="button" class="eq-part p-quo${selectedEqPart === "quo" ? " selected" : ""}" data-part="quo">${reveal ? q : "؟"}<small>المجموعات</small></button>
+    ${reveal && r > 0 ? `<button type="button" class="eq-part p-rem${selectedEqPart === "rem" ? " selected" : ""}" data-part="rem">باقي ${r}<small>المتبقي</small></button>` : ""}
   `;
     const msgs = {
       div: `العدد الكبير <b class="c-div num">${a}</b>: هو كل الأشياء التي نملكها في البداية!`,
       dvs: `العدد <b class="c-dvs num">${b}</b>: نضع <b class="num">${b}</b> أشياء داخل كل مجموعة واحدة.`,
-      quo: !curStep ? "كم مجموعة كاملة تتوقع؟" : `الناتج <b class="c-quo num">${q}</b>: هذا هو عدد المجموعات الكاملة التي صنعناها.`,
+      quo: !reveal ? "كم مجموعة كاملة تتوقع؟" : `الناتج <b class="c-quo num">${q}</b>: هذا هو عدد المجموعات الكاملة التي صنعناها.`,
       rem: `الباقي <b class="c-rem num">${r}</b>: بقي <b class="num">${r}</b> خارج السلال لأنه أصغر من <b class="num">${b}</b>.`,
     };
     const bubble = $("eqBubble");
@@ -612,7 +613,24 @@
   }
 
   /* ===================== Render Current Step & Single-Step Animation ===================== */
+  function syncPaintGuide({question, reason, nextLabel, current, limit, done}) {
+    $("scenarioBanner").textContent = "🎨 " + question;
+    $("eqRow").parentElement.hidden = true;
+    $("stepHeading").textContent = done ? "تحقّق من القسمة" : "كم مرّة تتّسع المساحة لتغطية لتر واحد؟";
+    $("stepDesc").textContent = question;
+    $("lookHereText").textContent = reason;
+    $("prevBtn").disabled = current === 0;
+    $("nextBtn").textContent = nextLabel;
+    $("stepCounter").textContent = (current+1)+" / "+(limit+1);
+    $("progressFill").style.width = ((current+1)/(limit+1)*100)+"%";
+    $("stepDots").innerHTML = Array.from({length:limit+1},(_,i)=>{
+      if (i && i!==limit && Math.abs(current-i)>2) return "";
+      return `<button type="button" class="step-dot ${i===current?"active":i<current?"done":""}" data-step="${i}" aria-label="خطوة الطلاء ${i+1}" aria-selected="${i===current}">${i+1}</button>`;
+    }).join("");
+  }
+
   function renderStep() {
+    $("eqRow").parentElement.hidden = false;
     clearAnimTimers();
     const token = animToken;
     const { a, b } = curEx;
@@ -655,6 +673,8 @@
       const show = rows === q && r > 0;
       activeWorld = window.MerselWorld.mountBrickWall(stage, {
         ...camera, mode:requestedMode, onNext:()=>$("nextBtn").click(),
+        onPaint:syncPaintGuide, onBuild:renderStep,
+        onFinish:()=>{curStep=q; renderStep();},
         totalBricks:a, bricksPerRow:b, completedRows:rows, highlightRow:rows-1,
         showRemainder:show, showMissingGhosts:show
       });
@@ -897,10 +917,12 @@
     const d = e.target.closest("button[data-step]");
     if (!d) return;
     sfx.pop();
+    if (activeWorld?.navigatePaint("step", Number(d.dataset.step))) return;
     curStep = Number(d.dataset.step);
     renderStep();
   });
   $("prevBtn").addEventListener("click", () => {
+    if (activeWorld?.navigatePaint("prev")) return;
     if (curStep > 0) {
       sfx.pop();
       curStep--;
@@ -908,10 +930,12 @@
     }
   });
   $("replayBtn").addEventListener("click", () => {
+    if (activeWorld?.navigatePaint("replay")) return;
     sfx.pop();
     renderStep();
   });
   $("nextBtn").addEventListener("click", () => {
+    if (activeWorld?.navigatePaint("next")) return;
     const total = buildSteps(curEx.a, curEx.b).length;
     sfx.pop();
     if (curStep >= total - 1) curStep = 0;

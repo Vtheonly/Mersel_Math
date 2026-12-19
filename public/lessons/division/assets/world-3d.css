@@ -47,12 +47,12 @@
   background:linear-gradient(#deeffb,#fffbeb 76%,#e2efcf);
   padding:10px 0; color:#234d3a;
 }
-.mw-board canvas {width:100%; height:clamp(215px,34vw,340px); display:block; touch-action:pan-y; cursor:grab;}
+.mw-board canvas {width:100%; height:clamp(205px,29vw,285px); display:block; touch-action:pan-y; cursor:grab;}
 .mw-board canvas:active {cursor:grabbing}
 .mw-board b {font:700 21px var(--mm-font-num,monospace);display:inline-block;background:white;border-radius:14px;padding:4px 16px}
 .mw-sq.twice {background:#205688}
 @media(prefers-reduced-motion:no-preference){
-  .mw-sq.swipe {animation:coat .38s ease-out backwards}
+  .mw-sq.swipe {animation:coat .21s ease-out backwards}
   @keyframes coat {from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0)}}
 }
 .mw-sliders {
@@ -246,3 +246,12 @@
   }
 }
 #stepStage, #orchardMount { scroll-margin-top: 78px; }
+
+.mw-math { display:grid; justify-items:center; gap:4px; text-align:center;
+  border-radius:14px; background:#f1f7ee; color:#234838; padding:9px;
+  font-weight:700; font-size:14px; line-height:1.55; }
+.mw-math strong { font:800 clamp(21px,4vw,29px) var(--mm-font-num,monospace); color:#165a42; }
+.mw-math [data-remainder] { color:#985308; font:inherit; font-size:18px; }
+.mw-math b { color:#225f8d; font:700 18px var(--mm-font-num,monospace); }
+.mw-sq.painted {background:var(--coat);font-size:clamp(11px,2vw,16px)}
+#eqRow[hidden], .eq-stage[hidden] {display:none}

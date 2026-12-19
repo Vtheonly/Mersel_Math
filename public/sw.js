@@ -1,9 +1,9 @@
-const CACHE = "mersel-math-v12";
+const CACHE = "mersel-math-v13";
 
 const CORE_ASSETS = [
   "/lessons/division/assets/scenarios.js",
-  "/lessons/division/assets/world-3d.css?v=12",
-  "/lessons/division/assets/world-3d.js?v=12",
+  "/lessons/division/assets/world-3d.css?v=13",
+  "/lessons/division/assets/world-3d.js?v=13",
   "/",
   "/index.html",
   "/manifest.json",
@@ -20,7 +20,7 @@ const CORE_ASSETS = [
   "/lessons/division/",
   "/lessons/division/index.html",
   "/lessons/division/assets/lesson.css",
-  "/lessons/division/assets/lesson.js?v=12",
+  "/lessons/division/assets/lesson.js?v=13",
 ];
 
 function offlineFallbackResponse() {
