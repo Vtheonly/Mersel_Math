@@ -1,6 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="علامة القسمة">
-  <rect width="64" height="64" rx="18" fill="#1f5a45"/>
-  <circle cx="32" cy="15" r="5.2" fill="#f4c66c"/>
-  <path d="M13 32h38" fill="none" stroke="#fffefa" stroke-width="6" stroke-linecap="round"/>
-  <circle cx="32" cy="49" r="5.2" fill="#f4c66c"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Mersel Math">
+  <defs>
+    <linearGradient id="mm-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2a825f"/>
+      <stop offset="100%" stop-color="#194b38"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#mm-bg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="none" stroke="#133a2b" stroke-width="2.5"/>
+  <!-- Top dot -->
+  <circle cx="32" cy="18.5" r="5.5" fill="#f4b93b"/>
+  <!-- Crisp horizontal division bar -->
+  <rect x="13" y="28.2" width="38" height="7.6" rx="3.8" fill="#ffffff"/>
+  <!-- Bottom dot -->
+  <circle cx="32" cy="45.5" r="5.5" fill="#f4b93b"/>
 </svg>

@@ -1,51 +1,257 @@
-import * as React from 'react'
-import { useMemo, useState } from 'react'
-import { createRoot } from 'react-dom/client'
-import { BookOpen, Calculator, ChevronLeft, Compass, GraduationCap, Lightbulb, RotateCcw, Sparkles, Target } from 'lucide-react'
-import './styles.css'
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(registration => registration.update()).catch(() => undefined))
+import * as React from "react";
+import { createRoot } from "react-dom/client";
+import { ChevronLeft, Sparkles } from "lucide-react";
+import "./styles.css";
 
-type Lesson = { id: string; title: string; subtitle: string; icon: React.ReactNode; color: string; body: string; example: string; steps: string[] }
-const lessons: Lesson[] = [
-  { id:'meaning', title:'ما معنى القسمة؟', subtitle:'نوزّع بالتساوي أو نبحث عن مجموعات متساوية', icon:<Compass/>, color:'mint', body:'القسمة تجيب عن سؤالين: كم مجموعة نستطيع تكوينها؟ أو كم شيئاً نضع في كل مجموعة؟ عندما نقول ٥٤ ÷ ٦ نسأل: كم مجموعة من ٦ توجد داخل ٥٤؟', example:'٥٤ ÷ ٦ = ٩', steps:['لدينا ٥٤ قطعة.','نضع ٦ قطع في كل مجموعة.','نعدّ المجموعات: ١، ٢، ٣… حتى نصل إلى ٩.','إذن توجد ٩ مجموعات كاملة، لأن ٦ × ٩ = ٥٤.'] },
-  { id:'groups', title:'القسمة بالتجميع', subtitle:'نرى المجموعات بأعيننا', icon:<Target/>, color:'peach', body:'تخيّل أن لدينا ٥٤ حبّة ونريد وضعها في مجموعات، في كل مجموعة ٦ حبّات. كل دائرة تمثّل مجموعة واحدة. عدد الدوائر هو ناتج القسمة.', example:'٥٤ ÷ ٦ = ٩ مجموعات', steps:['ارسم ٥٤ نقطة أو حبّة.','أحط كل ٦ نقاط داخل دائرة.','استمر حتى تنتهي النقاط.','عدّ الدوائر؛ ستجد ٩ مجموعات.'] },
-  { id:'subtract', title:'الطرح المتكرر', subtitle:'نطرح العدد نفسه حتى نصل إلى الصفر', icon:<RotateCcw/>, color:'lavender', body:'القسمة يمكن أن تكون طرحاً متكرراً. في ٢٤ ÷ ٦ نطرح ٦ في كل مرة: ٢٤، ثم ١٨، ثم ١٢، ثم ٦، ثم ٠. طرحنا ٦ أربع مرات، إذن الناتج ٤.', example:'٢٤ − ٦ − ٦ − ٦ − ٦ = ٠', steps:['ابدأ بالعدد ٢٤.','اطرح ٦: يتبقى ١٨.','اطرح ٦: يتبقى ١٢.','اطرح ٦: يتبقى ٦.','اطرح ٦: يتبقى ٠.','عدد مرات الطرح هو ٤؛ إذن ٢٤ ÷ ٦ = ٤.'] },
-  { id:'tables', title:'استعمل جدول الضرب', subtitle:'القسمة والضرب عمليتان عكسيتان', icon:<Calculator/>, color:'blue', body:'إذا لم تعرف ٧٣ ÷ ٨ مباشرة، اسأل نفسك: أيّ عدد إذا ضربته في ٨ يعطيني عدداً قريباً من ٧٣ دون أن يتجاوزه؟ جرّب مضاعفات ٨.', example:'٨ × ٩ = ٧٢، و٨ × ١٠ = ٨٠', steps:['اكتب مضاعفات العدد ٨: ٨، ١٦، ٢٤…','ابحث عن أكبر مضاعف لا يتجاوز ٧٣.','ستجد ٧٢ = ٨ × ٩.','إذن الناتج ٩، ويتبقى ٧٣ − ٧٢ = ١.'] },
-  { id:'estimate', title:'كيف نقترب من العدد؟', subtitle:'نختار أقرب مضاعف مناسب دون تجاوزه', icon:<Lightbulb/>, color:'yellow', body:'عندما لا نجد مضاعفاً يساوي العدد تماماً، نبحث عن أقرب مضاعف أصغر منه. مثلاً ٧٢ ÷ ٥: نعرف أن ٥ × ١٤ = ٧٠، وأن ٥ × ١٥ = ٧٥ وهو أكبر من ٧٢. لذلك نختار ٧٠.', example:'٧٢ = ٥ × ١٤ + ٢', steps:['جرّب ٥ × ١٠ = ٥٠.','ثم ٥ × ١١ = ٥٥، و٥ × ١٢ = ٦٠.','تابع حتى ٥ × ١٤ = ٧٠.','٥ × ١٥ = ٧٥ أكبر من ٧٢؛ نتوقف عند ١٤.','الفرق بين ٧٢ و٧٠ هو ٢، وهذا هو الباقي.'] },
-  { id:'remainder', title:'ما هو الباقي؟', subtitle:'ما يتبقى بعد تكوين أكبر عدد من المجموعات الكاملة', icon:<Sparkles/>, color:'pink', body:'في ٨٢ ÷ ٦، أكبر مضاعف للعدد ٦ لا يتجاوز ٨٢ هو ٧٨، لأن ٦ × ١٣ = ٧٨. يتبقى ٤. هذا العدد يسمى الباقي، ويجب أن يكون أصغر من المقسوم عليه.', example:'٨٢ = ٦ × ١٣ + ٤', steps:['٦ × ١٣ = ٧٨.','٦ × ١٤ = ٨٤، وهذا أكبر من ٨٢.','نختار ١٣ مجموعة كاملة.','نحسب الفرق: ٨٢ − ٧٨ = ٤.','الناتج ١٣ والباقي ٤، و٤ أصغر من ٦.'] },
-  { id:'long', title:'القسمة خطوة بخطوة', subtitle:'نقسم، ثم نضرب، ثم نطرح، ثم ننزل الرقم التالي', icon:<BookOpen/>, color:'mint', body:'في القسمة المطوّلة نبحث في كل خطوة عن أكبر مضاعف مناسب، نكتب عدد المرات، نضرب، ثم نطرح. نكرر العملية مع الرقم التالي حتى ننتهي.', example:'١٤٤ ÷ ٦ = ٢٤', steps:['ننظر إلى ١٤: أكبر مضاعف لـ٦ لا يتجاوزه هو ١٢ = ٦ × ٢.','نكتب ٢، ثم نطرح ١٤ − ١٢ = ٢.','ننزل الرقم التالي ٤، فيصبح لدينا ٢٤.','٢٤ ÷ ٦ = ٤؛ نكتب ٤ ثم نطرح ٢٤ − ٢٤ = ٠.','إذن ١٤٤ ÷ ٦ = ٢٤ دون باقٍ.'] },
-]
-const arabic = (n:number) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)])
-const samples = [{a:54,b:6},{a:73,b:8},{a:72,b:5},{a:82,b:6},{a:84,b:6},{a:64,b:8},{a:144,b:6},{a:91,b:9},{a:63,b:8},{a:56,b:7}]
-function App(){
-  const [page,setPage] = useState<'hub'|'division'|'learn'|'practice'|'explore'>('hub')
-  const [lessonId,setLessonId] = useState('meaning')
-  const [a,setA] = useState(54); const [b,setB] = useState(6)
-  const [answer,setAnswer] = useState(''); const [checked,setChecked] = useState(false)
-  const [sampleIndex,setSampleIndex] = useState(0)
-  const lesson = lessons.find(x=>x.id===lessonId) ?? lessons[0]
-  const q = Math.floor(a/b), r = a%b
-  const multiples = useMemo(()=>Array.from({length:Math.min(15,Math.ceil(a/b)+2)},(_,i)=>(i+1)*b),[a,b])
-  const isCorrect = Number(answer.replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))))===q
-  const pickSample = (i:number)=>{const s=samples[i%samples.length];setA(s.a);setB(s.b);setAnswer('');setChecked(false);setSampleIndex(i)}
-  const goLesson=(id:string)=>{setLessonId(id);setPage('learn')}
-  const nav=[{id:'division',label:'الوحدة',icon:<Compass/>},{id:'learn',label:'نتعلّم',icon:<BookOpen/>},{id:'practice',label:'نتدرّب',icon:<GraduationCap/>},{id:'explore',label:'استكشف',icon:<Calculator/>}] as const
-  return <div className="app" dir="rtl">
-    <header className="topbar"><a className="brand" onClick={()=>setPage('hub')}><span className="brand-mark"><img src="/assets/brand-mark.svg" alt="" /></span><span><b>Mersel Math</b><small>منصّة تعلّم الرياضيات</small></span></a><div className="top-actions">{page!=='hub'&&<button className="all-subjects" onClick={()=>setPage('hub')}><ChevronLeft size={15}/> كل المواد</button>}<span className="top-note">نتعلّم بالفهم، لا بالحفظ</span></div></header>
-    <main>
-      {page==='hub' && <div className="hub-page"><section className="hub-hero"><span className="eyebrow"><Sparkles size={15}/> أهلاً بك في عالم الرياضيات</span><h1>كل فكرة رياضية،<br/><em>لها طريقة نفهمها بها.</em></h1><p>Mersel Math مساحة تعليمية تجمع موضوعات الرياضيات في وحدات تفاعلية صغيرة. اختر موضوعاً، تعلّم فكرته، ثم جرّب بنفسك.</p><div className="hub-stats"><span><b>١</b><small>وحدة متاحة الآن</small></span><span><b>∞</b><small>أفكار للتعلّم مستقبلاً</small></span></div></section><div className="section-head hub-section-head"><div><span className="eyebrow">مكتبة التعلّم</span><h2>استكشف الرياضيات</h2></div><span className="muted">اختر وحدة للبدء</span></div><section className="subject-section"><div className="subject-heading"><span className="subject-symbol">∑</span><div><b>الرياضيات</b><small>Mathematics</small></div></div><div className="module-grid"><button className="module-card available" onClick={()=>{window.location.href='/lessons/division/'}}><span className="module-label">الحساب · Arithmetic</span><span className="module-symbol">÷</span><b>مِفتاح القسمة</b><p>افهم معنى القسمة، والمجموعات، والمضاعفات، والتقدير، والباقي خطوة بخطوة.</p><span className="module-open">ابدأ الوحدة <ChevronLeft size={16}/></span></button><a className="module-card available artifact-module" href="/artifact/long-division/"><span className="module-label">مرجع حسابي · Written method</span><span className="module-symbol">⟌</span><b>القسمة المطوّلة — المرجع المكتوب</b><p>شاهد شكل القسمة المدرسي بالأرقام العادية، مع ترتيب المقسوم والمقسوم عليه والحاصل والباقي، وكل خطوات الضرب والطرح.</p><span className="module-open">افتح المرجع الحسابي <ChevronLeft size={16}/></span></a><div className="module-card upcoming"><span className="module-label">الحساب · Arithmetic</span><span className="module-symbol">×</span><b>مفتاح الضرب</b><p>تعلّم الضرب من خلال المجموعات والأنماط والعلاقات.</p><span className="coming-soon">قريباً</span></div><div className="module-card upcoming"><span className="module-label">الأعداد · Numbers</span><span className="module-symbol">½</span><b>عالم الكسور</b><p>اكتشف الأجزاء والأنصاف والأرباع والكسور المتكافئة.</p><span className="coming-soon">قريباً</span></div><div className="module-card upcoming"><span className="module-label">الجبر · Algebra</span><span className="module-symbol">x</span><b>مدخل إلى الجبر</b><p>افهم المجهول والأنماط والمعادلات بطريقة بصرية.</p><span className="coming-soon">قريباً</span></div><div className="module-card upcoming"><span className="module-label">الهندسة · Geometry</span><span className="module-symbol">△</span><b>اكتشف الهندسة</b><p>تعرّف إلى الأشكال والقياسات والعلاقات الهندسية.</p><span className="coming-soon">قريباً</span></div></div></section><section className="hub-note"><Lightbulb/><p><b>منصة واحدة، وحدات مستقلة.</b> كل موضوع جديد سيُضاف كوحدة خاصة به، مع الاحتفاظ بنفس تجربة التعلّم والتنقّل.</p></section></div>}
-      {page==='division' && <div className="home">
-        <section className="hero"><div className="hero-copy"><span className="eyebrow"><Sparkles size={15}/> الرياضيات تصبح أسهل بالفهم</span><h1>القسمة ليست تخميناً.<br/><em>إنها مجموعات نكتشفها.</em></h1><p>اكتشف كم مرة يوجد عدد داخل عدد آخر، وكيف نصل إلى الناتج بالتجميع والضرب والطرح والتقدير.</p><button className="primary" onClick={()=>setPage('learn')}>ابدأ التعلّم <ChevronLeft size={18}/></button></div><div className="hero-art"><div className="art-card"><div className="art-equation"><strong>٥٤</strong><span>÷</span><strong>٦</strong><span>=</span><strong className="green">٩</strong></div><div className="dots-grid">{Array.from({length:9},(_,i)=><div className="dot-group" key={i}>{Array.from({length:6},(_,j)=><i key={j}/>)}</div>)}</div><small>٩ مجموعات، في كل مجموعة ٦</small></div><span className="orbit orbit-one">٦ × ٩ = ٥٤</span><span className="orbit orbit-two">نتعلّم بالتجربة</span></div></section>
-        <section className="section-head"><div><span className="eyebrow">مِفتاح القسمة · الوحدة الأولى</span><h2>من الفكرة إلى الحل</h2></div><span className="muted">٧ دروس قصيرة</span></section>
-        <div className="lesson-grid">{lessons.slice(0,4).map((l,i)=><button className="lesson-card" key={l.id} onClick={()=>goLesson(l.id)}><span className={'lesson-icon '+l.color}>{l.icon}</span><span className="lesson-number">٠{i+1}</span><b>{l.title}</b><small>{l.subtitle}</small><span className="card-arrow"><ChevronLeft size={17}/></span></button>)}</div>
-        <section className="callout"><div className="callout-icon"><Target/></div><div><b>جرّب بنفسك</b><p>أدخل أي عددين واكتشف كم مرة يحتوي العدد الأول على الثاني، وما الذي يتبقى.</p></div><button className="text-button" onClick={()=>setPage('explore')}>افتح أداة القسمة <ChevronLeft size={16}/></button></section>
-      </div>}
-      {page==='learn' && <div className="content-page"><div className="page-intro"><span className="eyebrow">نتعلّم · {arabic(lessons.findIndex(x=>x.id===lessonId)+1)} من ٧</span><h1>{lesson.title}</h1><p>{lesson.subtitle}</p></div><div className="lesson-layout"><aside className="lesson-menu"><b>دروس القسمة</b>{lessons.map((l,i)=><button className={l.id===lessonId?'selected':''} key={l.id} onClick={()=>setLessonId(l.id)}><span>{arabic(i+1)}</span>{l.title}</button>)}</aside><article className="lesson-detail"><div className={'big-lesson-icon '+lesson.color}>{lesson.icon}</div><h2>{lesson.title}</h2><p className="lesson-body">{lesson.body}</p><div className="example-box"><small>مثال</small><strong>{lesson.example}</strong></div><h3>لنحلّها معاً</h3><ol className="steps">{lesson.steps.map((s,i)=><li key={i}><span>{arabic(i+1)}</span><p>{s}</p></li>)}</ol><div className="lesson-actions"><button className="secondary" onClick={()=>setPage('practice')}>اختبر فهمك <ChevronLeft size={16}/></button><button className="primary" onClick={()=>setLessonId(lessons[(lessons.findIndex(x=>x.id===lessonId)+1)%lessons.length].id)}>الدرس التالي <ChevronLeft size={16}/></button></div></article></div></div>}
-      {page==='practice' && <div className="content-page"><div className="page-intro"><span className="eyebrow">تدريب قصير</span><h1>دورك الآن!</h1><p>فكّر: كم مرة يوجد العدد الصغير داخل العدد الكبير؟</p></div><div className="practice-card"><div className="practice-top"><span>المسألة {arabic(sampleIndex+1)}</span><button className="quiet" onClick={()=>pickSample(sampleIndex+1)}>مسألة أخرى <RotateCcw size={15}/></button></div><div className="question">{arabic(a)} <span>÷</span> {arabic(b)} <span>= ؟</span></div><p className="question-hint">ما أكبر عدد صحيح يمكن ضربه في {arabic(b)} دون تجاوز {arabic(a)}؟</p><div className="answer-row"><input inputMode="numeric" aria-label="الناتج" value={answer} onChange={e=>{setAnswer(e.target.value.replace(/[^0-9٠-٩]/g,''));setChecked(false)}} placeholder="اكتب الناتج هنا"/><button className="primary" onClick={()=>setChecked(true)} disabled={!answer}>تحقّق</button></div>{checked&&<div className={'feedback '+(isCorrect?'good':'try')}><b>{isCorrect?'أحسنت! إجابة صحيحة.':'حاول مرة أخرى، أنت قريب.'}</b><p>{isCorrect?'لأن '+arabic(b)+' × '+arabic(q)+' = '+arabic(q*b)+(r?' ويتبقى '+arabic(r):' دون باقٍ')+'.':'تذكّر أن '+arabic(b)+' × '+arabic(q)+' = '+arabic(q*b)+'، ثم قارن الناتج بالعدد '+arabic(a)+'.'}</p>{isCorrect&&r>0&&<small>الباقي: {arabic(r)}</small>}</div>}<div className="practice-footer"><span>مساعدة: </span><button onClick={()=>goLesson('estimate')}>كيف أقدّر الناتج؟</button><button onClick={()=>goLesson('tables')}>مراجعة جدول الضرب</button></div></div></div>}
-      {page==='explore' && <div className="content-page"><div className="page-intro"><span className="eyebrow">مختبر القسمة</span><h1>اكتشف القسمة بنفسك</h1><p>غيّر الأعداد وشاهد المجموعات والمضاعفات والباقي تتغيّر أمامك.</p></div><div className="explorer"><div className="explorer-controls"><label>العدد الذي نريد تقسيمه <input type="number" min="0" max="999" value={a} onChange={e=>{setA(Math.max(0,Math.min(999,Number(e.target.value))));setAnswer('');setChecked(false)}}/></label><label>حجم كل مجموعة <input type="number" min="1" max="99" value={b} onChange={e=>{setB(Math.max(1,Math.min(99,Number(e.target.value)||1)));setAnswer('');setChecked(false)}}/></label><div className="quick-examples"><span>أمثلة سريعة</span>{samples.slice(0,6).map((s,i)=><button key={i} onClick={()=>pickSample(i)}>{arabic(s.a)} ÷ {arabic(s.b)}</button>)}</div></div><div className="result-panel"><span className="eyebrow">النتيجة</span><div className="result-equation">{arabic(a)} <span>÷</span> {arabic(b)} <span>=</span> <strong>{arabic(q)}</strong>{r>0&&<small>والباقي {arabic(r)}</small>}</div><p>{arabic(a)} تحتوي على {arabic(q)} مجموعات كاملة من {arabic(b)}، ويتبقى {arabic(r)}.</p><div className="visual-groups"><div className="group-list">{Array.from({length:Math.min(q,24)},(_,i)=><div className="visual-group" key={i} title={'مجموعة '+(i+1)}>{Array.from({length:b},(_,j)=><i key={j}/>)}</div>)}</div>{q>24&&<small>نعرض أول ٢٤ مجموعة لتبقى الصورة واضحة.</small>}{r>0&&<div className="leftover"><b>الباقي</b>{Array.from({length:r},(_,i)=><i key={i}/>)}</div>}</div><div className="identity">{arabic(a)} = ({arabic(b)} × {arabic(q)}) + {arabic(r)}</div></div><div className="multiples-panel"><h3>مضاعفات العدد {arabic(b)}</h3><p>نبحث عن أكبر مضاعف لا يتجاوز {arabic(a)}.</p><div className="multiples">{multiples.map((n,i)=><div key={n} className={'multiple '+(n===q*b?'chosen':n>a?'over':'')}><b>{arabic(b)} × {arabic(i+1)}</b><span>{arabic(n)}</span>{n===q*b&&<small>الأقرب دون تجاوز</small>}</div>)}</div></div></div><div className="explain-strip"><Lightbulb/><p><b>تذكّر القاعدة:</b> الباقي دائماً أصغر من العدد الذي نقسم عليه. إذا كان الباقي أكبر منه أو يساويه، فهذا يعني أننا نستطيع تكوين مجموعة أخرى.</p></div></div>}
-    </main>
-    {page!=='hub'&&<nav className="bottom-nav">{nav.map(n=><button key={n.id} className={page===n.id?'active':''} onClick={()=>setPage(n.id)}>{n.icon}<span>{n.label}</span></button>)}</nav>}
-    <footer><b>Mersel Math</b> <span>·</span> مِفتاح القسمة — وحدة تعليمية <span>·</span> نتعلّم بالفهم، لا بالحفظ فقط</footer>
-  </div>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () =>
+    navigator.serviceWorker
+      .register("/sw.js", { updateViaCache: "none" })
+      .then((reg) => reg.update())
+      .catch(() => undefined),
+  );
 }
-createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>)
+
+function DivisionMarkIcon({ size = 26 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="6.2" r="2.2" fill="#f4b93b" />
+      <rect
+        x="4"
+        y="10.6"
+        width="16"
+        height="2.8"
+        rx="1.4"
+        fill="currentColor"
+      />
+      <circle cx="12" cy="17.8" r="2.2" fill="#f4b93b" />
+    </svg>
+  );
+}
+
+function LongDivisionHouseIcon({ size = 28 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M9 5V17.5C9 18.9 7.8 20 6.5 20M9 5H20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="15" cy="11.5" r="1.4" fill="#f4b93b" />
+      <rect
+        x="11.5"
+        y="14.5"
+        width="7"
+        height="1.9"
+        rx="0.95"
+        fill="currentColor"
+      />
+      <circle cx="15" cy="18.3" r="1.4" fill="#f4b93b" />
+    </svg>
+  );
+}
+
+function App() {
+  const upcomingModules = [
+    {
+      symbol: "×",
+      label: "الحساب · Arithmetic",
+      title: "مفتاح الضرب",
+      desc: "فهم الضرب عبر المصفوفات والمجموعات المتساوية والأنماط.",
+    },
+    {
+      symbol: "½",
+      label: "الأعداد · Numbers",
+      title: "عالم الكسور",
+      desc: "تمثيل الأجزاء والكسور المتكافئة والمقارنة البصرية.",
+    },
+    {
+      symbol: "x",
+      label: "الجبر · Algebra",
+      title: "مدخل إلى الجبر",
+      desc: "فهم المتغيرات والمعادلات بطريقة مرئية وتفاعلية.",
+    },
+    {
+      symbol: "△",
+      label: "الهندسة · Geometry",
+      title: "اكتشف الهندسة",
+      desc: "استكشاف الأشكال والزوايا والمحيط والمساحة خطوة بخطوة.",
+    },
+  ];
+
+  return (
+    <div className="hub-shell" dir="rtl">
+      <header className="mm-topbar">
+        <div className="mm-topbar-in">
+          <a className="mm-brand" href="/">
+            <span className="mm-brand-mark">
+              <img src="/assets/brand-mark.svg" alt="Mersel Math" />
+            </span>
+            <span>
+              <b>Mersel Math</b>
+              <small>منصّة تعلّم الرياضيات بالفهم</small>
+            </span>
+          </a>
+
+          <div className="mm-top-actions">
+            <a className="mm-pill mm-pill-soft" href="/artifact/long-division/">
+              <LongDivisionHouseIcon size={18} />
+              <span>مرجع القسمة المطوّلة</span>
+            </a>
+            <a className="mm-pill mm-pill-brand" href="/lessons/division/">
+              <DivisionMarkIcon size={16} />
+              <span>ابدأ القسمة</span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main className="hub-main">
+        <section className="hub-hero">
+          <div>
+            <span className="mm-badge">
+              <Sparkles size={14} /> تعلّم مرئي خطوة بخطوة
+            </span>
+            <h1>
+              كل فكرة رياضية،
+              <br />
+              <em>تُفهم بالرؤية والتجربة.</em>
+            </h1>
+            <p>
+              منصة عربية توحّد الدروس التفاعلية، والتمارين العملية، والنماذج
+              الرياضية القابلة للتحكم خطوة بخطوة — بالأرقام العادية{" "}
+              <span className="mm-num">0–9</span> وبوضوح تام.
+            </p>
+            <div className="hub-hero-actions">
+              <a className="mm-btn mm-btn-primary" href="/lessons/division/">
+                افتح درس القسمة <ChevronLeft size={18} />
+              </a>
+              <a
+                className="mm-btn mm-btn-secondary"
+                href="/artifact/long-division/"
+              >
+                المرجع المكتوب خطوة بخطوة
+              </a>
+            </div>
+            <div className="mm-legend" style={{ marginTop: 14 }}>
+              <span className="mm-legend-pill div">
+                <i />
+                المقسوم
+              </span>
+              <span className="mm-legend-pill dvs">
+                <i />
+                حجم المجموعة
+              </span>
+              <span className="mm-legend-pill quo">
+                <i />
+                الحاصل
+              </span>
+              <span className="mm-legend-pill rem">
+                <i />
+                الباقي
+              </span>
+            </div>
+          </div>
+
+          <div className="hub-preview-card">
+            <div className="hub-eq-tiles">
+              <span className="hub-tile div">15</span>
+              <span style={{ color: "#8e7953" }}>÷</span>
+              <span className="hub-tile dvs">3</span>
+              <span style={{ color: "#8e7953" }}>=</span>
+              <span className="hub-tile quo">5</span>
+            </div>
+            <div className="hub-dot-groups" aria-hidden="true">
+              {Array.from({ length: 5 }, (_, i) => (
+                <div className="hub-dot-box" key={i}>
+                  <i />
+                  <i />
+                  <i />
+                </div>
+              ))}
+            </div>
+            <div
+              style={{
+                marginTop: 12,
+                fontSize: 12,
+                fontWeight: 700,
+                color: "var(--mm-muted)",
+              }}
+            >
+              5 مجموعات متساوية · كل مجموعة تحتوي على 3 عناصر
+            </div>
+          </div>
+        </section>
+
+        <div className="hub-section-head">
+          <div>
+            <span className="mm-badge">مكتبة التعلّم</span>
+            <h2>الوحدات والنماذج المتاحة</h2>
+          </div>
+          <span
+            style={{ fontSize: 13, fontWeight: 600, color: "var(--mm-muted)" }}
+          >
+            تصميم موحّد عبر كل الدروس والمراجع
+          </span>
+        </div>
+
+        <section className="module-grid">
+          <a className="module-card available" href="/lessons/division/">
+            <span className="mm-badge">الحساب · Arithmetic</span>
+            <div className="module-icon-box">
+              <DivisionMarkIcon size={28} />
+            </div>
+            <h3>مفتاح القسمة — الدرس التفاعلي</h3>
+            <p>
+              تعلّم معنى القسمة عبر التجميع، وخط الأعداد، والتقدير، واللعبة
+              التفاعلية، ومختبر الأرقام، وتحدّي النجوم.
+            </p>
+            <span className="module-cta">
+              ابدأ الوحدة الآن <ChevronLeft size={16} />
+            </span>
+          </a>
+
+          <a className="module-card available" href="/artifact/long-division/">
+            <span className="mm-badge">نموذج مرجعي · Artifact</span>
+            <div className="module-icon-box">
+              <LongDivisionHouseIcon size={28} />
+            </div>
+            <h3>القسمة المطوّلة — المرجع التفاعلي</h3>
+            <p>
+              نموذج مستقل يشرح خوارزمية القسمة المطوّلة خطوة بخطوة مع إبراز
+              الأرقام النشطة، والمضاعفات، والمنازل العشرية، والتحقق الإقليدي.
+            </p>
+            <span className="module-cta">
+              افتح المرجع التفاعلي <ChevronLeft size={16} />
+            </span>
+          </a>
+
+          {upcomingModules.map((m) => (
+            <div className="module-card upcoming" key={m.title}>
+              <span className="mm-badge">{m.label}</span>
+              <div className="module-icon-box">{m.symbol}</div>
+              <h3>{m.title}</h3>
+              <p>{m.desc}</p>
+              <span className="mm-badge" style={{ marginTop: "auto" }}>
+                قريباً
+              </span>
+            </div>
+          ))}
+        </section>
+      </main>
+
+      <footer className="mm-footer">
+        <b>Mersel Math</b> · منصّة تعليمية عربية متكاملة لتعلّم الرياضيات بالفهم
+      </footer>
+    </div>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);

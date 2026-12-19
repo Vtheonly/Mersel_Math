@@ -1,5 +1,18 @@
 {
-  "name": "Mersel Math — تعلّم الرياضيات", "short_name": "Mersel Math", "lang": "ar", "dir": "rtl",
-  "start_url": "/", "display": "standalone", "background_color": "#f7f5ef", "theme_color": "#f7f5ef",
-  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "name": "Mersel Math — تعلّم الرياضيات",
+  "short_name": "Mersel Math",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f9f6ee",
+  "theme_color": "#1f5a45",
+  "icons": [
+    {
+      "src": "/assets/brand-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

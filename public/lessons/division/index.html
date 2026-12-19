@@ -1,320 +1,541 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1f5a45">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Mersel Math">
-<meta name="description" content="مفتاح القسمة للأطفال — تطبيق تفاعلي ممتع لتعلم القسمة بالأرقام العادية والرسوم المتحركة خطوة بخطوة.">
-<title>مفتاح القسمة | Mersel Math</title>
-<link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/artifact/long-division/assets/long-division.css">
-<script src="/artifact/long-division/assets/long-division.js" defer></script>
-<link rel="stylesheet" href="/lessons/division/assets/lesson.css">
-</head>
-<body>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1f5a45" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Mersel Math" />
+    <meta
+      name="description"
+      content="مفتاح القسمة — درس تفاعلي لتعلّم القسمة بالأرقام العادية والخطوات المرئية."
+    />
+    <title>مفتاح القسمة | Mersel Math</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/design-system/mersel-ui.css" />
+    <link rel="stylesheet" href="/artifact/core/artifact-core.css" />
+    <link
+      rel="stylesheet"
+      href="/artifact/long-division/assets/long-division.css"
+    />
+    <link rel="stylesheet" href="/lessons/division/assets/lesson.css" />
+    <script src="/artifact/core/artifact-core.js" defer></script>
+    <script
+      src="/artifact/long-division/assets/division-math.js"
+      defer
+    ></script>
+    <script
+      src="/artifact/long-division/assets/long-division.js"
+      defer
+    ></script>
+    <script src="/lessons/division/assets/lesson.js" defer></script>
+  </head>
+  <body>
+    <canvas id="confettiCanvas"></canvas>
+    <div id="flyingLayer"></div>
 
-<canvas id="confettiCanvas"></canvas>
-<div id="flyingLayer"></div>
-
-<header class="topbar">
-  <div class="topbar-in">
-    <div class="brand">
-      <div class="mark"><img src="/assets/brand-mark.svg" alt=""></div>
-      <div>
-        <b>Mersel Math</b>
-        <small>مفتاح القسمة للأطفال</small>
-      </div>
-    </div>
-    <div class="top-actions">
-      <div class="pill-btn pill-star" id="starPill" aria-label="عدد النجوم">
-        <span class="star-ico">⭐</span>
-        <span class="num" id="starCount">0</span>
-      </div>
-      <button class="pill-btn icon-only" id="soundToggle" type="button" aria-label="تشغيل أو إيقاف الصوت" title="الصوت">🔊</button>
-      <a class="pill-btn artifact-link" href="/artifact/long-division/" aria-label="افتح مرجع القسمة المطوّلة"><span class="division-symbol" aria-hidden="true">÷</span><span>المرجع</span></a>
-      <button class="pill-btn pill-install" id="installBtn" type="button" aria-label="تثبيت التطبيق على الهاتف">
-        <span>📲</span><span class="inst-label">ثبّت التطبيق</span>
-      </button>
-    </div>
-  </div>
-</header>
-
-<div class="offline-chip" id="offlineBadge">✓ تعمل الآن بدون إنترنت</div>
-
-<main>
-  <!-- Hero -->
-  <section class="hero" aria-label="مقدمة الدرس">
-    <div>
-      <span class="sec-badge">✨ هيا نفهم الأعداد باللعب</span>
-      <h1>ما معنى القسمة؟<br>كم مجموعة كاملة؟</h1>
-      <p>الأرقام تتحرك أمامك خطوة بخطوة! اضغط <strong>التالي</strong> لترى الأشياء تطير إلى السلال وتقفز على خط الأعداد.</p>
-      <div class="hero-cta-row">
-        <button class="btn primary" id="startBtn" type="button">ابدأ الشرح ←</button>
-        <a href="#game" class="btn gold" style="text-decoration:none">🎮 العب الآن</a>
-      </div>
-      <div class="legend" aria-label="دليل ألوان الأعداد">
-        <span class="legend-pill lp-div"><i></i>المقسوم</span>
-        <span class="legend-pill lp-dvs"><i></i>حجم المجموعة</span>
-        <span class="legend-pill lp-quo"><i></i>عدد المجموعات</span>
-        <span class="legend-pill lp-rem"><i></i>الباقي</span>
-      </div>
-    </div>
-    <div class="hero-eq-showcase">
-      <div class="hero-eq-big">
-        <span class="hero-tile t1">15</span>
-        <span style="color:#9e865d">÷</span>
-        <span class="hero-tile t2">3</span>
-        <span style="color:#9e865d">=</span>
-        <span class="hero-tile t3">5</span>
-      </div>
-      <div class="hero-mini-dots" aria-hidden="true">
-        <div class="hero-mini-group"><i></i><i></i><i></i></div>
-        <div class="hero-mini-group"><i></i><i></i><i></i></div>
-        <div class="hero-mini-group"><i></i><i></i><i></i></div>
-        <div class="hero-mini-group"><i></i><i></i><i></i></div>
-        <div class="hero-mini-group"><i></i><i></i><i></i></div>
-      </div>
-      <div class="hero-note">كل الأعداد بالأرقام العادية: 0 1 2 3 4 5 6 7 8 9</div>
-    </div>
-  </section>
-
-  <!-- Section 1: Lesson & Step-by-Step Animated Theater -->
-  <section class="section" id="lesson">
-    <div class="sec-head">
-      <div>
-        <span class="sec-badge">1 · الدرس المتحرك</span>
-        <h2>اختر مسألة وشاهدها تتحرك</h2>
-      </div>
-      <p>اضغط على أي رقم لتعرف دوره!</p>
-    </div>
-
-    <div class="card">
-      <div class="tabs" id="exampleTabs" role="tablist" aria-label="أمثلة القسمة"></div>
-
-      <div class="eq-stage">
-        <div class="eq-row" id="eqRow"></div>
-        <div class="eq-bubble" id="eqBubble">👆 اضغط على أي عدد فوق لتفهم معناه!</div>
-      </div>
-    </div>
-
-    <div class="card step-card" style="margin-top:14px">
-      <div class="step-top">
-        <div class="step-dots" id="stepDots" aria-label="الخطوات"></div>
-        <span class="step-counter num" id="stepCounter">1 / 6</span>
-      </div>
-      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-
-      <div class="guide-bar">
-        <div class="mascot" id="mascotWrap" aria-hidden="true"></div>
-        <div class="guide-text">
-          <span class="guide-tag">👀 انظر هنا</span>
-          <p id="lookHereText">انظر إلى العدد الكبير.</p>
-        </div>
-      </div>
-
-      <h3 class="step-heading" id="stepHeading">1. افهم السؤال</h3>
-      <p class="step-desc" id="stepDesc"></p>
-
-      <div class="stage" id="stepStage" aria-live="polite"></div>
-
-      <div class="step-actions">
-        <button class="btn secondary" id="prevBtn" type="button">→ السابق</button>
-        <button class="btn soft-blue replay-btn" id="replayBtn" type="button" aria-label="أعد حركة هذه الخطوة" title="أعد الحركة">↻</button>
-        <button class="btn primary" id="nextBtn" type="button">التالي ←</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- Section 2: Interactive Hands-on Game -->
-  <section class="section" id="game">
-    <div class="sec-head">
-      <div>
-        <span class="sec-badge">2 · العب بيدك</span>
-        <h2>عبِّئ السلال بنفسك!</h2>
-      </div>
-      <p>اضغط لترى الأشياء تطير إلى كل سلة</p>
-    </div>
-
-    <div class="card">
-      <div class="game-toolbar">
-        <div class="preset-row" id="gamePresets" style="margin:0"></div>
-        <div class="game-themes" id="gameThemes" aria-label="اختر شكل الأشياء"></div>
-      </div>
-
-      <div class="eq-stage" style="padding:12px">
-        <div class="eq-row" id="gameEq"></div>
-      </div>
-
-      <div class="game-zone">
-        <div class="game-box">
-          <div class="game-box-head">
-            <span>الكومة (المتبقي)</span>
-            <span class="badge num" id="gamePileCount" style="background:var(--dividend-soft);color:var(--dividend)">19</span>
+    <header class="mm-topbar">
+      <div class="mm-topbar-in">
+        <a class="mm-brand" href="/">
+          <div class="mm-brand-mark">
+            <img src="/assets/brand-mark.svg" alt="Mersel Math" />
           </div>
-          <div class="pile-items" id="gamePile"></div>
-        </div>
-        <div class="game-box">
-          <div class="game-box-head">
-            <span>السلال الكاملة</span>
-            <span class="badge num" id="gameBasketCount" style="background:var(--quotient-soft);color:var(--quotient)">0</span>
+          <div>
+            <b>Mersel Math</b>
+            <small>مفتاح القسمة · الدرس التفاعلي</small>
           </div>
-          <div class="game-baskets" id="gameBaskets"></div>
+        </a>
+        <div class="mm-top-actions">
+          <div
+            class="mm-pill mm-pill-star"
+            id="starPill"
+            aria-label="عدد النجوم"
+          >
+            <span class="star-ico">⭐</span>
+            <span class="num" id="starCount">0</span>
+          </div>
+          <button
+            class="mm-pill mm-pill-icon"
+            id="soundToggle"
+            type="button"
+            aria-label="تشغيل أو إيقاف الصوت"
+            title="الصوت"
+          >
+            🔊
+          </button>
+          <a
+            class="mm-pill mm-pill-soft"
+            href="/artifact/long-division/"
+            aria-label="افتح مرجع القسمة المطوّلة"
+          >
+            <svg
+              class="mm-bracket-svg"
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                d="M9 5V17.5C9 18.9 7.8 20 6.5 20M9 5H20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+              />
+              <circle cx="15" cy="11.5" r="1.4" fill="#f4b93b" />
+              <rect
+                x="11.5"
+                y="14.5"
+                width="7"
+                height="1.9"
+                rx="0.95"
+                fill="currentColor"
+              />
+              <circle cx="15" cy="18.3" r="1.4" fill="#f4b93b" />
+            </svg>
+            <span>المرجع</span>
+          </a>
+          <button
+            class="mm-pill mm-pill-brand"
+            id="installBtn"
+            type="button"
+            aria-label="تثبيت التطبيق"
+          >
+            <span>📲</span><span class="inst-label">ثبّت</span>
+          </button>
         </div>
       </div>
+    </header>
 
-      <div class="game-action-bar">
-        <button class="btn primary" id="gamePackBtn" type="button">ضع 4 في سلة ←</button>
-        <button class="btn secondary small" id="gameResetBtn" type="button">↻ أعد المسألة</button>
-        <button class="btn gold small" id="gameNewBtn" type="button">🎲 مسألة جديدة</button>
-      </div>
+    <div class="offline-chip" id="offlineBadge">✓ تعمل الآن بدون إنترنت</div>
 
-      <div id="gameResult" hidden></div>
-    </div>
-  </section>
-
-  <!-- Section 3: Number Lab / Calculator -->
-  <section class="section" id="lab">
-    <div class="sec-head">
-      <div>
-        <span class="sec-badge">3 · مختبر الأعداد</span>
-        <h2>اصنع مسألة خاصة بك</h2>
-      </div>
-      <p>غيّر الأرقام وشاهد الحل فوراً</p>
-    </div>
-
-    <div class="card">
-      <div class="lab-inputs">
-        <div class="stepper-box">
-          <label for="labA" class="c-div">العدد الكبير (المقسوم)</label>
-          <div class="num-ctrl">
-            <button class="step-pm" id="labAMinus" type="button" aria-label="إنقاص المقسوم">−</button>
-            <input id="labA" type="number" min="0" max="999" value="73" inputmode="numeric">
-            <button class="step-pm" id="labAPlus" type="button" aria-label="زيادة المقسوم">+</button>
+    <main>
+      <!-- Hero -->
+      <section class="hero" aria-label="مقدمة الدرس">
+        <div>
+          <span class="mm-badge">✨ تعلّم القسمة بالفهم والتمثيل المرئي</span>
+          <h1>ما معنى القسمة؟<br />كم مجموعة كاملة؟</h1>
+          <p>
+            تتبّع المجموعات وخط الأعداد والقسمة المطوّلة خطوة بخطوة. اضغط
+            <strong>التالي</strong> في كل مرحلة لترى العملية تتحرّك أمامك.
+          </p>
+          <div class="hero-cta-row">
+            <button class="mm-btn mm-btn-primary" id="startBtn" type="button">
+              ابدأ الشرح ←
+            </button>
+            <a href="#game" class="mm-btn mm-btn-gold">🎮 تطبيق عملي</a>
+          </div>
+          <div
+            class="mm-legend"
+            style="margin-top:12px"
+            aria-label="دليل ألوان الأعداد"
+          >
+            <span class="mm-legend-pill div"><i></i>المقسوم</span>
+            <span class="mm-legend-pill dvs"><i></i>حجم المجموعة</span>
+            <span class="mm-legend-pill quo"><i></i>عدد المجموعات</span>
+            <span class="mm-legend-pill rem"><i></i>الباقي</span>
           </div>
         </div>
-        <div class="stepper-box">
-          <label for="labB" class="c-dvs">حجم كل مجموعة (المقسوم عليه)</label>
-          <div class="num-ctrl">
-            <button class="step-pm" id="labBMinus" type="button" aria-label="إنقاص المقسوم عليه">−</button>
-            <input id="labB" type="number" min="1" max="99" value="8" inputmode="numeric">
-            <button class="step-pm" id="labBPlus" type="button" aria-label="زيادة المقسوم عليه">+</button>
+        <div class="hero-eq-showcase">
+          <div class="hero-eq-big">
+            <span class="hero-tile t1">15</span>
+            <span style="color:#9e865d">÷</span>
+            <span class="hero-tile t2">3</span>
+            <span style="color:#9e865d">=</span>
+            <span class="hero-tile t3">5</span>
+          </div>
+          <div class="hero-mini-dots" aria-hidden="true">
+            <div class="hero-mini-group"><i></i><i></i><i></i></div>
+            <div class="hero-mini-group"><i></i><i></i><i></i></div>
+            <div class="hero-mini-group"><i></i><i></i><i></i></div>
+            <div class="hero-mini-group"><i></i><i></i><i></i></div>
+            <div class="hero-mini-group"><i></i><i></i><i></i></div>
+          </div>
+          <div class="hero-note">
+            الأرقام القياسية: <span class="num">0 1 2 3 4 5 6 7 8 9</span>
           </div>
         </div>
+      </section>
+
+      <!-- Section 1: Lesson & Step-by-Step Animated Theater -->
+      <section class="section" id="lesson">
+        <div class="sec-head">
+          <div>
+            <span class="mm-badge">1 · الشرح التفاعلي</span>
+            <h2>اختر مسألة وتتبّعها خطوة بخطوة</h2>
+          </div>
+          <p>اضغط على أي رقم لتعرف دوره الرياضي</p>
+        </div>
+
+        <div class="mm-card">
+          <div
+            class="tabs"
+            id="exampleTabs"
+            role="tablist"
+            aria-label="أمثلة القسمة"
+          ></div>
+          <div class="eq-stage">
+            <div class="eq-row" id="eqRow"></div>
+            <div class="eq-bubble" id="eqBubble">
+              👆 اضغط على أي عدد فوق لتفهم دوره!
+            </div>
+          </div>
+        </div>
+
+        <div class="mm-card step-card" style="margin-top:14px">
+          <div class="step-top">
+            <div class="step-dots" id="stepDots" aria-label="الخطوات"></div>
+            <span class="step-counter num" id="stepCounter">1 / 6</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+
+          <div class="guide-bar">
+            <div class="mascot" id="mascotWrap" aria-hidden="true"></div>
+            <div class="guide-text">
+              <span class="guide-tag">👀 انظر هنا</span>
+              <p id="lookHereText">انظر إلى العدد الكبير.</p>
+            </div>
+          </div>
+
+          <h3 class="step-heading" id="stepHeading">1. افهم السؤال</h3>
+          <p class="step-desc" id="stepDesc"></p>
+
+          <div class="stage" id="stepStage" aria-live="polite"></div>
+
+          <div class="step-actions">
+            <button class="mm-btn mm-btn-secondary" id="prevBtn" type="button">
+              → السابق
+            </button>
+            <button
+              class="mm-btn mm-btn-soft-blue replay-btn"
+              id="replayBtn"
+              type="button"
+              aria-label="أعد حركة هذه الخطوة"
+              title="أعد الحركة"
+            >
+              ↻
+            </button>
+            <button class="mm-btn mm-btn-primary" id="nextBtn" type="button">
+              التالي ←
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Interactive Hands-on Game -->
+      <section class="section" id="game">
+        <div class="sec-head">
+          <div>
+            <span class="mm-badge">2 · التجميع اليدوي</span>
+            <h2>كوِّن المجموعات بنفسك</h2>
+          </div>
+          <p>انقل العناصر إلى السلال واكتشف الباقي</p>
+        </div>
+
+        <div class="mm-card">
+          <div class="game-toolbar">
+            <div class="preset-row" id="gamePresets" style="margin:0"></div>
+            <div
+              class="game-themes"
+              id="gameThemes"
+              aria-label="اختر شكل العناصر"
+            ></div>
+          </div>
+
+          <div class="eq-stage" style="padding:12px">
+            <div class="eq-row" id="gameEq"></div>
+          </div>
+
+          <div class="game-zone">
+            <div class="game-box">
+              <div class="game-box-head">
+                <span>العناصر المتبقية</span>
+                <span
+                  class="badge num"
+                  id="gamePileCount"
+                  style="background:var(--mm-div-soft);color:var(--mm-div)"
+                  >19</span
+                >
+              </div>
+              <div class="pile-items" id="gamePile"></div>
+            </div>
+            <div class="game-box">
+              <div class="game-box-head">
+                <span>المجموعات الكاملة</span>
+                <span
+                  class="badge num"
+                  id="gameBasketCount"
+                  style="background:var(--mm-quo-soft);color:var(--mm-quo)"
+                  >0</span
+                >
+              </div>
+              <div class="game-baskets" id="gameBaskets"></div>
+            </div>
+          </div>
+
+          <div class="game-action-bar">
+            <button
+              class="mm-btn mm-btn-primary"
+              id="gamePackBtn"
+              type="button"
+            >
+              ضع 4 في سلة ←
+            </button>
+            <button
+              class="mm-btn mm-btn-secondary mm-btn-sm"
+              id="gameResetBtn"
+              type="button"
+            >
+              ↻ أعد المسألة
+            </button>
+            <button
+              class="mm-btn mm-btn-gold mm-btn-sm"
+              id="gameNewBtn"
+              type="button"
+            >
+              🎲 مسألة جديدة
+            </button>
+          </div>
+
+          <div id="gameResult" hidden></div>
+        </div>
+      </section>
+
+      <!-- Section 3: Number Lab / Visual Calculator -->
+      <section class="section" id="lab">
+        <div class="sec-head">
+          <div>
+            <span class="mm-badge">3 · مختبر الأعداد</span>
+            <h2>اختبر أي عددين</h2>
+          </div>
+          <p>قارن التمثيل بالمجموعات، خط الأعداد، والقسمة المطوّلة</p>
+        </div>
+
+        <div class="mm-card">
+          <div class="lab-inputs">
+            <div class="stepper-box">
+              <label for="labA" class="c-div">المقسوم (العدد الكلي)</label>
+              <div class="num-ctrl">
+                <button
+                  class="step-pm"
+                  id="labAMinus"
+                  type="button"
+                  aria-label="إنقاص المقسوم"
+                >
+                  −
+                </button>
+                <input
+                  id="labA"
+                  type="number"
+                  min="0"
+                  max="999"
+                  value="73"
+                  inputmode="numeric"
+                />
+                <button
+                  class="step-pm"
+                  id="labAPlus"
+                  type="button"
+                  aria-label="زيادة المقسوم"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            <div class="stepper-box">
+              <label for="labB" class="c-dvs"
+                >المقسوم عليه (حجم المجموعة)</label
+              >
+              <div class="num-ctrl">
+                <button
+                  class="step-pm"
+                  id="labBMinus"
+                  type="button"
+                  aria-label="إنقاص المقسوم عليه"
+                >
+                  −
+                </button>
+                <input
+                  id="labB"
+                  type="number"
+                  min="1"
+                  max="99"
+                  value="8"
+                  inputmode="numeric"
+                />
+                <button
+                  class="step-pm"
+                  id="labBPlus"
+                  type="button"
+                  aria-label="زيادة المقسوم عليه"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="preset-row" id="labPresets"></div>
+
+          <div class="lab-result-head">
+            <div class="lab-eq" id="labEq"></div>
+            <div class="lab-proof" id="labProof"></div>
+            <div class="lab-warn" id="labWarn"></div>
+          </div>
+
+          <div class="view-tabs" id="labViewTabs">
+            <button class="vtab active" type="button" data-view="groups">
+              📦 المجموعات
+            </button>
+            <button class="vtab" type="button" data-view="line">
+              📈 خط الأعداد
+            </button>
+            <button class="vtab" type="button" data-view="house">
+              📐 القسمة المطوّلة
+            </button>
+          </div>
+
+          <div class="lab-visual" id="labVisual"></div>
+        </div>
+      </section>
+
+      <!-- Section 4: Fun Quiz -->
+      <section class="section" id="quiz">
+        <div class="sec-head">
+          <div>
+            <span class="mm-badge">4 · التمرين التفاعلي</span>
+            <h2>اختبر فهمك</h2>
+          </div>
+          <p>أجب عن الأسئلة وتحقق من صحة استنتاجك</p>
+        </div>
+
+        <div class="mm-card">
+          <div class="quiz-top">
+            <div class="q-dots" id="quizDots"></div>
+            <span class="streak-pill" id="quizStreak"
+              >🔥 السلسلة: <span class="num">0</span></span
+            >
+          </div>
+          <div id="quizBody"></div>
+        </div>
+      </section>
+
+      <!-- Section 5: Visual Summary Cards -->
+      <section class="section" id="rules">
+        <div class="sec-head">
+          <div>
+            <span class="mm-badge">5 · ملخّص القواعد</span>
+            <h2>4 قواعد أساسية في القسمة</h2>
+          </div>
+        </div>
+
+        <div class="rules-grid">
+          <div class="rule-card">
+            <span class="rule-num">1</span>
+            <h3>القسمة = مجموعات متساوية</h3>
+            <p>نسأل: كم مجموعة كاملة من المقسوم عليه توجد داخل المقسوم؟</p>
+            <div class="rule-demo">
+              <span class="c-div">54</span> ÷ <span class="c-dvs">6</span> =
+              <span class="c-quo">9</span>
+            </div>
+          </div>
+          <div class="rule-card">
+            <span class="rule-num">2</span>
+            <h3>لا نتجاوز المقسوم</h3>
+            <p>نختار أكبر مضاعف لا يتعدى المقسوم، ونرفض الذي يتجاوزه.</p>
+            <div class="rule-demo">
+              <span class="c-quo">72 ✓</span> &nbsp;|&nbsp;
+              <span class="c-over">80 ✕</span>
+            </div>
+          </div>
+          <div class="rule-card">
+            <span class="rule-num">3</span>
+            <h3>الباقي دائماً أصغر من المقسوم عليه</h3>
+            <p>
+              إذا كان الباقي يساوي المقسوم عليه أو أكبر منه، فهناك مجموعة إضافية
+              لم نحسبها.
+            </p>
+            <div class="rule-demo">
+              <span class="c-rem">1</span> &lt; <span class="c-dvs">8</span>
+            </div>
+          </div>
+          <div class="rule-card">
+            <span class="rule-num">4</span>
+            <h3>التحقق بالعملية العكسية</h3>
+            <p>
+              نضرب المقسوم عليه في الحاصل ثم نضيف الباقي لنسترجع المقسوم الأصلي.
+            </p>
+            <div class="rule-demo">
+              <span class="c-dvs">8</span> × <span class="c-quo">9</span> +
+              <span class="c-rem">1</span> = <span class="c-div">73</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="mm-footer">
+      <b>Mersel Math</b> · وحدة مفتاح القسمة ·
+      <span class="num">0 1 2 3 4 5 6 7 8 9</span>
+    </footer>
+
+    <nav class="bottom-nav" aria-label="التنقل السريع">
+      <a href="#lesson" class="bnav-item active" data-sec="lesson"
+        ><span class="ico">🎬</span><span>الدرس</span></a
+      >
+      <a href="#game" class="bnav-item" data-sec="game"
+        ><span class="ico">🧺</span><span>التطبيق</span></a
+      >
+      <a href="#lab" class="bnav-item" data-sec="lab"
+        ><span class="ico">🧪</span><span>المختبر</span></a
+      >
+      <a href="#quiz" class="bnav-item" data-sec="quiz"
+        ><span class="ico">⭐</span><span>التمرين</span></a
+      >
+    </nav>
+
+    <div
+      class="modal-backdrop"
+      id="installModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="installTitle"
+    >
+      <div class="modal-sheet">
+        <div style="font-size:40px">📲</div>
+        <h3 id="installTitle">تثبيت Mersel Math</h3>
+        <p>
+          يمكنك إضافة المنصة إلى الشاشة الرئيسية للوصول السريع والعمل بدون
+          إنترنت.
+        </p>
+        <div class="modal-steps">
+          <strong>على iOS (Safari):</strong> اضغط زر المشاركة ⬆ ثم
+          <strong>«إضافة إلى الشاشة الرئيسية»</strong>.<br />
+          <strong>على Android (Chrome):</strong> افتح القائمة ⋮ ثم اختر
+          <strong>«تثبيت التطبيق»</strong>.
+        </div>
+        <button
+          class="mm-btn mm-btn-primary"
+          id="closeInstallModal"
+          type="button"
+          style="width:100%"
+        >
+          حسناً
+        </button>
       </div>
-
-      <div class="preset-row" id="labPresets"></div>
-
-      <div class="lab-result-head">
-        <div class="lab-eq" id="labEq"></div>
-        <div class="lab-proof" id="labProof"></div>
-        <div class="lab-warn" id="labWarn"></div>
-      </div>
-
-      <div class="view-tabs" id="labViewTabs">
-        <button class="vtab active" type="button" data-view="groups">📦 المجموعات</button>
-        <button class="vtab" type="button" data-view="line">🐸 خط القفز</button>
-        <button class="vtab" type="button" data-view="house">🏠 بيت القسمة</button>
-      </div>
-
-      <div class="lab-visual" id="labVisual"></div>
     </div>
-  </section>
-
-  <!-- Section 4: Fun Quiz -->
-  <section class="section" id="quiz">
-    <div class="sec-head">
-      <div>
-        <span class="sec-badge">4 · تحدّي النجوم</span>
-        <h2>هل أصبحت بطل القسمة؟</h2>
-      </div>
-      <p>أجب واجمع النجوم ⭐</p>
-    </div>
-
-    <div class="card">
-      <div class="quiz-top">
-        <div class="q-dots" id="quizDots"></div>
-        <span class="streak-pill" id="quizStreak">🔥 سلسلة: <span class="num">0</span></span>
-      </div>
-      <div id="quizBody"></div>
-    </div>
-  </section>
-
-  <!-- Section 5: Visual Summary Cards -->
-  <section class="section" id="rules">
-    <div class="sec-head">
-      <div>
-        <span class="sec-badge">5 · مفاتيح سريعة</span>
-        <h2>4 قواعد ذهبية بالأرقام</h2>
-      </div>
-    </div>
-
-    <div class="rules-grid">
-      <div class="rule-card">
-        <span class="rule-num">1</span>
-        <h3>القسمة = مجموعات متساوية</h3>
-        <p>نسأل: كم مجموعة من العدد الصغير داخل العدد الكبير؟</p>
-        <div class="rule-demo"><span class="c-div">54</span> ÷ <span class="c-dvs">6</span> = <span class="c-quo">9</span></div>
-      </div>
-      <div class="rule-card">
-        <span class="rule-num">2</span>
-        <h3>لا نتجاوز العدد الكبير</h3>
-        <p>نختار أكبر مضاعف يناسب، ونرفض الذي يتجاوز الحد.</p>
-        <div class="rule-demo"><span class="c-quo">72 ✓</span> &nbsp;|&nbsp; <span class="c-over">80 ✕</span></div>
-      </div>
-      <div class="rule-card">
-        <span class="rule-num">3</span>
-        <h3>الباقي أصغر من المجموعة</h3>
-        <p>لو بقي شيء يكفي لمجموعة جديدة، نضيف مجموعة!</p>
-        <div class="rule-demo"><span class="c-rem">1</span> &lt; <span class="c-dvs">8</span></div>
-      </div>
-      <div class="rule-card">
-        <span class="rule-num">4</span>
-        <h3>التحقق السحري بالضرب</h3>
-        <p>نضرب ونضيف الباقي لنعود إلى العدد الأصلي دائماً!</p>
-        <div class="rule-demo"><span class="c-dvs">8</span> × <span class="c-quo">9</span> + <span class="c-rem">1</span> = <span class="c-div">73</span></div>
-      </div>
-    </div>
-  </section>
-</main>
-
-<footer>
-  <b>Mersel Math</b> · مفتاح القسمة · تطبيق تعليمي تفاعلي للأطفال<br>
-  كل الأعداد مكتوبة بالأرقام العادية: <span class="num">0 1 2 3 4 5 6 7 8 9</span>
-</footer>
-
-<!-- Mobile Bottom Navigation -->
-<nav class="bottom-nav" aria-label="التنقل السريع">
-  <a href="#lesson" class="bnav-item active" data-sec="lesson"><span class="ico">🎬</span><span>الدرس</span></a>
-  <a href="#game" class="bnav-item" data-sec="game"><span class="ico">🧺</span><span>العب</span></a>
-  <a href="#lab" class="bnav-item" data-sec="lab"><span class="ico">🧪</span><span>المختبر</span></a>
-  <a href="#quiz" class="bnav-item" data-sec="quiz"><span class="ico">⭐</span><span>تحدّي</span></a>
-</nav>
-
-<!-- PWA Install Help Modal -->
-<div class="modal-backdrop" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installTitle">
-  <div class="modal-sheet">
-    <div style="font-size:44px">📲</div>
-    <h3 id="installTitle">ثبّت Mersel Math على هاتفك</h3>
-    <p>افتح الدرس في أي وقت مثل أي تطبيق على شاشتك الرئيسية — حتى بدون إنترنت!</p>
-    <div class="modal-steps" id="installStepsText">
-      <strong>على آيفون (Safari):</strong><br>
-      1. اضغط زر المشاركة <span class="num">⬆</span> في الأسفل.<br>
-      2. اختر <strong>«إضافة إلى الشاشة الرئيسية»</strong>.<br>
-      3. اضغط <strong>إضافة</strong>.<br><br>
-      <strong>على أندرويد (Chrome):</strong><br>
-      اضغط القائمة <strong>⋮</strong> ثم <strong>«تثبيت التطبيق»</strong> أو <strong>«إضافة إلى الشاشة الرئيسية»</strong>.
-    </div>
-    <button class="btn primary" id="closeInstallModal" type="button" style="width:100%">فهمت، شكراً!</button>
-  </div>
-</div>
-
-<script src="/lessons/division/assets/lesson.js" defer></script>
-</body>
+  </body>
 </html>
