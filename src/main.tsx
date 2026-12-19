@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BookOpen, Calculator, ChevronLeft, Compass, GraduationCap, Lightbulb, RotateCcw, Sparkles, Target } from 'lucide-react'
 import './styles.css'
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => undefined))
 
 type Lesson = { id: string; title: string; subtitle: string; icon: React.ReactNode; color: string; body: string; example: string; steps: string[] }
 const lessons: Lesson[] = [
