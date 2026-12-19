@@ -581,7 +581,7 @@
 
   function buildLongDivisionHTML(a, b, animate = false) {
     const animationAttribute = animate ? " data-enter='true'" : "";
-    return `<division-artifact dividend="${a}" divisor="${b}" kicker="مختبر القسمة المطوّلة" show-multiples${animationAttribute}></division-artifact>`;
+    return `<division-artifact embedded dividend="${a}" divisor="${b}" kicker="مختبر القسمة المطوّلة" show-multiples${animationAttribute}></division-artifact>`;
   }
 
   function buildGroupsHTML(a, b, limit = 16) {

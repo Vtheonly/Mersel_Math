@@ -18,6 +18,16 @@
   font-family: var(--mm-font-ar, sans-serif);
 }
 
+/* Flatten the reusable artifact shell when it is nested inside a lesson card. */
+division-artifact[embedded] .ma-card {
+  background: transparent;
+  border: 0;
+  border-top: 2px dashed var(--mm-border-strong, #cfc6ae);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 14px 0 0;
+}
+
 .ma-header {
   display: flex;
   align-items: center;
@@ -114,6 +124,11 @@
   border-radius: 18px;
   padding: 13px;
   margin-bottom: 14px;
+}
+
+division-artifact[embedded] .ma-guide {
+  padding: 11px 10px;
+  border-radius: 15px;
 }
 
 .ma-guide-top {
@@ -339,6 +354,13 @@
   padding: 14px 10px;
 }
 
+division-artifact[embedded] .ma-stage-viewport {
+  overflow-x: clip;
+  background: var(--mm-surface, #fff);
+  padding: 12px 8px;
+  border-radius: 15px;
+}
+
 .ma-error {
   padding: 14px;
   border-radius: var(--mm-radius-md, 14px);
@@ -353,6 +375,9 @@
   .ma-card {
     padding: 18px;
     border-radius: var(--mm-radius-xl, 24px);
+  }
+  division-artifact[embedded] .ma-card {
+    padding: 16px 0 0;
   }
   .ma-guide {
     padding: 15px 16px;

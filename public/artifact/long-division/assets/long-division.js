@@ -230,8 +230,9 @@
         ),
       ];
 
+      const notes = [];
       if (m.skipped && revealInt === 0 && m.intSteps.length > 0) {
-        workRows.push(
+        notes.push(
           `<div class="da-work-note">الجزء <b class="mm-num">${m.skipped}</b> أصغر من <b class="mm-num">${m.bText}</b>؛ نضم إليه الرقم التالي.</div>`,
         );
       }
@@ -289,7 +290,7 @@
       }
 
       if (m.intSteps.length === 0) {
-        workRows.push(
+        notes.push(
           `<div class="da-work-note">العدد <b class="mm-num">${m.aText}</b> أصغر من <b class="mm-num">${m.bText}</b>؛ الناتج الصحيح <b class="mm-num">0</b> والباقي <b class="mm-num">${m.aText}</b>.</div>`,
         );
       }
@@ -331,23 +332,28 @@
       }
 
       return `
-        <div class="da-operation">
-          <div class="da-work">
-            <div class="da-work-label">خطوات الحل · من اليسار إلى اليمين</div>
-            <div class="da-work-grid" style="--cols:${m.columns}">${workRows.join("")}</div>
-          </div>
-          <div class="da-wall" aria-hidden="true"></div>
-          <div class="da-answer-house">
-            <div class="da-answer-part">
-              <span class="da-answer-label">المقسوم عليه</span>
-              <strong class="da-divisor">${m.bText}</strong>
+        <div class="da-stage-inner">
+          <div class="da-work-label">خطوات الحل · من اليسار إلى اليمين</div>
+          <div class="da-operation-scroll" tabindex="0">
+            <div class="da-operation">
+              <div class="da-work">
+                <div class="da-work-grid" style="--cols:${m.columns}">${workRows.join("")}</div>
+              </div>
+              <div class="da-wall" aria-hidden="true"></div>
+              <div class="da-answer-house">
+                <div class="da-answer-part">
+                  <span class="da-answer-label">المقسوم عليه</span>
+                  <strong class="da-divisor">${m.bText}</strong>
+                </div>
+                <div class="da-house-rule"></div>
+                <div class="da-answer-part">
+                  <span class="da-answer-label">الحاصل</span>
+                  <strong class="da-quotient">${qHTML}</strong>
+                </div>
+              </div>
             </div>
-            <div class="da-house-rule"></div>
-            <div class="da-answer-part">
-              <span class="da-answer-label">الحاصل</span>
-              <strong class="da-quotient">${qHTML}</strong>
-            </div>
           </div>
+          ${notes.join("")}
         </div>`;
     }
 
