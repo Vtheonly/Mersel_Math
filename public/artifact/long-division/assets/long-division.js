@@ -9,23 +9,27 @@
     columns,
     kind = "",
     sign = "",
-    highlightIdx = -1,
-    digitClass = "",
+    focus = null,
   ) {
     const chars = String(value).split("");
     const safeStart = clamp(start, 0, Math.max(0, columns - chars.length));
     const cells = chars
       .map((ch, idx) => {
         const colPos = safeStart + idx;
-        const cls =
-          colPos === highlightIdx && digitClass ? ` ${digitClass}` : "";
+        const selected = focus && colPos >= focus.start && colPos <= focus.index;
+        const drop = selected && colPos === focus.index && kind === "da-brought";
+        const cls = selected ? (drop ? " is-focus just-down" : " is-focus") : "";
         return `<span class="da-digit${cls}" style="grid-column:${safeStart + idx + 2}">${ch}</span>`;
       })
       .join("");
+    // Outline the entire partial dividend, including any carried remainder.
+    const band = focus
+      ? `<span class="da-focus-band" aria-hidden="true" style="grid-column:${focus.start + 2} / ${focus.index + 3}"></span>`
+      : "";
     const signCell = sign
       ? `<span class="da-sign" style="grid-column:${safeStart + 1}">${sign}</span>`
       : "";
-    return `<div class="da-row ${kind}" style="--cols:${columns}">${signCell}${cells}</div>`;
+    return `<div class="da-row ${kind}" style="--cols:${columns}">${band}${signCell}${cells}</div>`;
   }
 
   function ruleHTML(start, length, columns) {
@@ -219,7 +223,7 @@
       const showFinalRem =
         revealInt === m.intSteps.length && m.intSteps.length > 0;
 
-      const focusIdx = activeIntIdx >= 0 ? m.intSteps[activeIntIdx].index : -1;
+
       const workRows = [
         rowHTML(
           m.digits,
@@ -227,8 +231,7 @@
           m.columns,
           "da-original",
           "",
-          focusIdx,
-          "is-focus",
+          activeIntIdx === 0 ? m.intSteps[0] : null,
         ),
       ];
 
@@ -254,10 +257,9 @@
               next.currentText,
               next.start,
               m.columns,
-              `da-brought${isNextActive ? " is-active" : ""}`,
+              "da-brought",
               "",
-              next.index,
-              isNextActive ? "just-down" : "",
+              isNextActive ? next : null,
             ),
           );
         } else if (!next && showFinalRem) {

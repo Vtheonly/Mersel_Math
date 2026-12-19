@@ -51,4 +51,25 @@ with sync_playwright() as pw:
             if a == 73:
                 assert line.locator("path").count() == 9
                 assert "9 × 8 + 1 = 73" in page.inner_text("#labVisual")
+    page.click("[data-view=house]")
+    lab = page.locator("#labVisual")
+    for width in [320, 966, 1200]:
+        page.set_viewport_size({"width": width, "height": 800})
+        page.fill("#labA", "999")
+        page.fill("#labB", "12")
+        assert lab.evaluate("""el => {
+            const outer = el.getBoundingClientRect();
+            const inner = el.querySelector('.ma-card').getBoundingClientRect();
+            return Math.abs(outer.left-inner.left)<=8 && Math.abs(outer.right-inner.right)<=8;
+        }""")
+        for partial in ["99", "39"]:
+            lab.locator('[data-ma-action="next"]').click()
+            assert "".join(lab.locator(".da-digit.is-focus").all_text_contents()) == partial
+            assert lab.locator(".da-focus-band").count() == 1
+            assert lab.locator(".da-focus-band").evaluate("""band => {
+                const digits = band.parentElement.querySelectorAll('.is-focus');
+                return Math.abs(band.offsetWidth - 2*digits[0].offsetWidth) <= 1;
+            }""")
+        lab.locator('[data-ma-action="toggle-mode"]').click()
+        assert lab.locator(".da-focus-band").count() == 0
     assert not errors, errors

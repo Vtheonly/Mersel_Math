@@ -1193,6 +1193,15 @@ main {
   overflow-x: auto;
 }
 
+.lab-visual.lab-house {
+  padding: 4px;
+  border-radius: 20px;
+}
+.lab-house division-artifact,
+.split-stage division-artifact { margin: 0; }
+.stage:has(.split-stage) { padding: 4px; }
+.split-stage { gap: 6px; }
+
 .quiz-top {
   display: flex;
   justify-content: space-between;

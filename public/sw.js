@@ -1,4 +1,4 @@
-const CACHE = "mersel-math-v7";
+const CACHE = "mersel-math-v8";
 
 const CORE_ASSETS = [
   "/",

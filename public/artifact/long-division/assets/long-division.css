@@ -6,13 +6,13 @@ division-artifact {
   display: block;
   width: 100%;
   min-width: 0;
-  margin: 10px auto;
+  margin: 4px auto;
 }
 
 division-artifact .ma-stage-viewport {
   container-type: inline-size;
   direction: ltr;
-  padding-inline: 6px;
+  padding: 8px 6px;
 }
 
 .da-operation {
@@ -49,9 +49,16 @@ division-artifact .ma-stage-viewport {
   border-radius: 8px;
 }
 
-.da-row.is-active {
-  background: rgba(244, 185, 59, 0.16);
-  box-shadow: inset 0 0 0 1.5px rgba(244, 185, 59, 0.65);
+.da-focus-band {
+  grid-row: 1;
+  align-self: stretch;
+  border: 2px solid var(--mm-gold, #f4b93b);
+  background: #fff2c4;
+  border-radius: 8px;
+}
+.da-digit.is-focus {
+  position: relative;
+  z-index: 1;
 }
 
 .da-digit {
@@ -69,16 +76,6 @@ division-artifact .ma-stage-viewport {
   color: var(--mm-div, #216ca8);
   font-size: 22px;
 }
-.da-original .da-digit.is-focus {
-  background: #fff2c4;
-  box-shadow: 0 0 0 2px var(--mm-gold, #f4b93b);
-  animation: mmPopIn 0.35s ease;
-}
-.da-original .da-digit.is-bring {
-  background: var(--mm-div-soft, #e7f2fc);
-  box-shadow: 0 0 0 2px var(--mm-div, #216ca8);
-}
-
 .da-sign {
   grid-row: 1;
   display: grid;
@@ -94,12 +91,6 @@ division-artifact .ma-stage-viewport {
 }
 .da-brought .da-digit {
   color: var(--mm-div, #216ca8);
-}
-.da-brought .da-digit.just-down {
-  color: var(--mm-brand, #1f5a45);
-  background: #fff2c4;
-  box-shadow: 0 0 0 2px var(--mm-gold, #f4b93b);
-  animation: mmPopIn 0.4s ease;
 }
 .da-remainder .da-digit {
   color: var(--mm-rem, #c9730c);
@@ -374,6 +365,10 @@ division-artifact .ma-stage-viewport {
 @media (prefers-reduced-motion: reduce) {
   division-artifact * { animation: none !important; transition: none !important; }
 }
+
+division-artifact .ma-card { padding: 10px; }
+division-artifact .ma-guide { margin-bottom: 8px; }
+division-artifact .ma-stage-viewport { border-radius: 12px; }
 
 @media (max-width: 380px) {
   division-artifact .ma-card { padding-inline: 8px; }

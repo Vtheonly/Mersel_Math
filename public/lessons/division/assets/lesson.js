@@ -1140,6 +1140,7 @@
       `<span class="num"><b class="c-dvs">${b}</b> × <b class="c-quo">${q}</b>${r > 0 ? ` + <b class="c-rem">${r}</b>` : ""} = <b class="c-div">${a}</b></span>`;
 
     const vis = $("labVisual");
+    vis.classList.toggle("lab-house", labView === "house");
     if (labView === "groups") {
       if (a === 0) {
         vis.innerHTML = `<div style="padding:14px;font-weight:700;color:var(--muted)">0 أشياء ← 0 مجموعات!</div>`;
@@ -1151,7 +1152,7 @@
     } else if (labView === "line") {
       vis.innerHTML = buildNumberLineSVG(a, b, false);
     } else {
-      vis.innerHTML = `<div style="max-width:690px;margin:auto">${buildLongDivisionHTML(a, b, false)}</div>`;
+      vis.innerHTML = buildLongDivisionHTML(a, b, false);
     }
   }
 
