@@ -59,29 +59,29 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 50%;
+  height: 36%;
   background: linear-gradient(
     145deg,
     var(--mm-wave-mint) 0%,
     var(--mm-wave-lavender) 100%
   );
-  border-top-right-radius: 48% 28px;
-  border-top-left-radius: 52% 36px;
-  opacity: 0.72;
+  border-top-right-radius: 50% 24px;
+  border-top-left-radius: 50% 28px;
+  opacity: 0.55;
   pointer-events: none;
 }
 
 .hub-hero-glow {
   position: absolute;
-  width: 280px;
-  height: 280px;
+  width: 210px;
+  height: 210px;
   border-radius: 50%;
-  left: -60px;
-  bottom: -60px;
+  left: -50px;
+  bottom: -50px;
   background: radial-gradient(
     circle,
-    rgba(235, 114, 20, 0.2),
-    rgba(42, 145, 102, 0.14) 55%,
+    rgba(235, 114, 20, 0.16),
+    rgba(42, 145, 102, 0.12) 55%,
     transparent 74%
   );
   pointer-events: none;
@@ -170,7 +170,7 @@
 
 /* Miniature App Phone Frame inside Hero */
 .hub-mockup-wrap {
-  display: flex;
+  display: none;
   justify-content: center;
   align-items: center;
   padding: 6px 0;
@@ -915,6 +915,14 @@
   }
   .hub-hero-wave {
     height: 60%;
+    opacity: 0.72;
+  }
+  .hub-hero-glow {
+    width: 280px;
+    height: 280px;
+  }
+  .hub-mockup-wrap {
+    display: flex;
   }
   .hub-float-chip.chip-top {
     inset-inline-end: -14px;
