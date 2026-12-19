@@ -19,7 +19,7 @@ division-artifact{display:block;width:100%;min-width:0;margin:10px auto}
 .da-work{display:flex;flex-direction:column;align-items:flex-end;min-width:0;direction:rtl}
 .da-work-label{direction:rtl;text-align:right;font-family:var(--font-ar,"IBM Plex Sans Arabic",Tahoma,sans-serif);font-size:10px;font-weight:700;color:#75857a;margin:0 0 7px;width:100%}
 .da-work-grid{--cols:3;display:flex;flex-direction:column;align-items:stretch;width:max-content;min-width:0;padding:3px 0 6px}
-.da-row{display:grid;grid-template-columns:1.15rem repeat(var(--cols),1.55rem);align-items:center;min-height:2.15rem;width:max-content;color:#1e3028}
+.da-row{direction:ltr;display:grid;grid-template-columns:1.15rem repeat(var(--cols),1.55rem);align-items:center;min-height:2.15rem;width:max-content;color:#1e3028}
 .da-digit{grid-row:1;text-align:center;min-width:0;font-family:"Roboto Mono",var(--font-num,ui-monospace,monospace);font-size:23px;line-height:1.35;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
 .da-original .da-digit{color:var(--da-blue);font-size:25px}
 .da-sign{grid-row:1;display:grid;place-items:center;font-family:"Roboto Mono",monospace;color:#5a6c60;font-size:20px;font-weight:700}
