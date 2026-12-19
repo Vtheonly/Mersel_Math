@@ -50,8 +50,12 @@
 main {
   max-width: 980px;
   margin: 0 auto;
-  padding: 14px max(12px, env(safe-area-inset-right)) 24px
-    max(12px, env(safe-area-inset-left));
+  padding: 12px max(10px, env(safe-area-inset-right)) 24px
+    max(10px, env(safe-area-inset-left));
+}
+
+.mm-card.step-card {
+  padding: 12px;
 }
 
 .lesson-crumb {
@@ -472,8 +476,7 @@ main {
   padding: 14px 10px;
   min-height: 210px;
   position: relative;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  overflow-x: clip;
 }
 .spotlight {
   animation: mmSpotlightPulse 1.5s ease-in-out infinite;
@@ -1190,7 +1193,7 @@ main {
   padding: 12px;
   min-height: 110px;
   text-align: center;
-  overflow-x: auto;
+  overflow-x: clip;
 }
 
 .quiz-top {
@@ -1510,6 +1513,13 @@ main {
 @media (min-width: 560px) {
   main {
     padding: 18px 18px 32px;
+  }
+  .mm-card.step-card {
+    padding: 20px;
+  }
+  .stage,
+  .lab-visual {
+    padding: 16px 14px;
   }
   .lab-inputs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
