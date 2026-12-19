@@ -52,3 +52,21 @@ const DivisionMath = context.MerselDivisionMath;
 
 console.log("All long-division math tests passed.");
 
+
+// The grid needs both dimensions on the parent, even before revealing the answer.
+let Artifact;
+context.window = { MerselArtifactBase: class {}, MerselDivisionMath: DivisionMath };
+context.customElements = { get() {}, define(name, ctor) { Artifact = ctor; } };
+runInNewContext(readFileSync(new URL("./long-division.js", script), "utf8"), context);
+const artifact = new Artifact();
+for (const [a, b, precision, width] of [["19879","18",0,4], ["73","8",0,1], ["29","7",3,5]]) {
+  const model = DivisionMath.solve(a,b,precision);
+  const steps = artifact.buildSteps(model);
+  for (const [i, step] of steps.entries()) {
+    for (const full of [false,true]) {
+      const html = artifact.renderStage(model, step, i, full);
+      assert.ok(html.includes('class="da-operation" style="--digits:' + a.length + ';--answer:' + width + '"'));
+      if (!full && i === 0) assert.match(html, /da-group-hl is-preview[^>]*grid-column:2\/span 2/);
+    }
+  }
+}

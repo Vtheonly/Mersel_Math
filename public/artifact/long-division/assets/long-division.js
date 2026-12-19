@@ -474,9 +474,9 @@
       }
 
       return `
-        <div class="da-operation">
+        <div class="da-operation" style="--digits:${m.columns};--answer:${Math.max(m.bText.length, m.quotientPlain.length, m.quotientDisplay.length)}">
           <div class="da-work">
-            <div class="da-work-label">خطوات الحل · من اليسار إلى اليمين</div>
+            <div class="da-work-label">المقسوم</div>
             <div class="da-work-grid" style="--cols:${m.columns}">${workRows.join("")}</div>
           </div>
           <div class="da-wall" aria-hidden="true"></div>
