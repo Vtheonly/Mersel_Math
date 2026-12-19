@@ -14,6 +14,19 @@
     return Math.max(min, Math.min(max, v));
   }
 
+  function placeLabelAr(powerFromRight) {
+    const names = [
+      "الآحاد",
+      "العشرات",
+      "المئات",
+      "الآلاف",
+      "عشرات الآلاف",
+      "مئات الآلاف",
+      "الملايين",
+    ];
+    return names[powerFromRight] || `المنزلة 10^${powerFromRight}`;
+  }
+
   function solve(
     dividendInput,
     divisorInput,
@@ -65,27 +78,53 @@
         continue;
       }
 
+      const isFirst = !started;
       started = true;
       const quotientDigit = current / divisor;
       const product = quotientDigit * divisor;
       remainder = current - product;
 
+      // Align each partial dividend to its final digit.
       const currentText = current.toString();
       const start = index - currentText.length + 1;
+
+      // Clean unpadded fields (no confusing leading zeros in the UI)
+      const currentDisplay = current.toString();
+      const productDisplay = product.toString();
+      const remainderDisplay = remainder.toString();
+
+      const currentStart = index - currentDisplay.length + 1;
+      const productStart = index - productDisplay.length + 1;
+      const remainderStart = index - remainderDisplay.length + 1;
+      const groupStart = isFirst ? 0 : currentStart;
+      const ruleStart = Math.min(currentStart, productStart);
+      const ruleLength = index - ruleStart + 1;
 
       intSteps.push({
         stepNumber: intSteps.length + 1,
         index,
+        placeLabel: placeLabelAr(digits.length - 1 - index),
         broughtDigit: index > 0 ? digits[index] : null,
-        fromSkipped: intSteps.length === 0 ? skipped : "",
+        fromSkipped: isFirst ? skipped : "",
+        isFirst,
         currentNum: current,
         currentText,
+        currentDisplay,
+        currentStart,
         start,
+        groupStart,
+        groupEnd: index,
         quotientDigit: quotientDigit.toString(),
         productNum: product,
         productText: product.toString(),
+        productDisplay,
+        productStart,
         remainderNum: remainder,
         remainderText: remainder.toString(),
+        remainderDisplay,
+        remainderStart,
+        ruleStart,
+        ruleLength,
         nextDigit: index + 1 < digits.length ? digits[index + 1] : null,
       });
       quotientDigits += quotientDigit.toString();

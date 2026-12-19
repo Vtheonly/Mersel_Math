@@ -1,0 +1,364 @@
+/* ==========================================================================
+   Mersel Math — Offline-First 3D Brick Wall, Paint & Orchard Interactive Scenes
+   Pure CSS 3D + SVG (zero external CDN dependencies, 60fps on mobile)
+   ========================================================================== */
+.mw-card {
+  background: var(--mm-surface, #fff);
+  border: 2px solid var(--mm-border, #e3dcc9);
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.mw-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mw-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mw-tab {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--mm-border, #e3dcc9);
+  background: var(--mm-surface-soft, #f3efe4);
+  color: var(--mm-ink-soft, #3f554a);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.mw-tab.active {
+  background: var(--mm-brand, #1f5a45);
+  border-color: var(--mm-brand, #1f5a45);
+  color: #fff;
+}
+
+.mw-viewport {
+  position: relative;
+  min-height: 250px;
+  padding: 20px 12px 18px;
+  border-radius: 16px;
+  border: 2px solid var(--mm-border, #e3dcc9);
+  background: linear-gradient(180deg, #e7f2fc 0%, #f9f6ee 68%, #ebe3d0 100%);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  perspective: 920px;
+}
+
+.mw-wall-rig {
+  transform-style: preserve-3d;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.mw-ground {
+  width: calc(100% + 44px);
+  height: 16px;
+  margin-top: -4px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #98c59e 0%, #6f9e75 100%);
+  box-shadow: 0 10px 22px rgba(23, 45, 36, 0.22);
+  transform: rotateX(70deg) translateZ(-4px);
+}
+
+.mw-wall-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 3px;
+  transform-style: preserve-3d;
+  padding: 4px;
+  direction: ltr;
+}
+
+.mw-brick-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px;
+  border-radius: 7px;
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+.mw-brick-row.is-active-row {
+  background: rgba(244, 185, 59, 0.28);
+  box-shadow: 0 0 0 2px var(--mm-gold, #f4b93b);
+}
+.mw-row-tag {
+  min-width: 24px;
+  font-family: var(--mm-font-num, sans-serif);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--mm-ink-soft, #3f554a);
+  text-align: center;
+}
+
+/* Genuine 3-face beveled 3D brick matching Mersel terracotta palette */
+.mw-brick {
+  position: relative;
+  width: 20px;
+  height: 14px;
+  border-radius: 3px;
+  background: linear-gradient(160deg, #e77153 0%, #c84b31 100%);
+  border: 1px solid #96331e;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.3),
+    3px -3px 0 #f08a6d,
+    4px -2px 0 #8a2e1a,
+    4px 0 0 #8a2e1a;
+  flex-shrink: 0;
+  animation: mwBrickDrop 0.32s ease both;
+}
+.mw-brick.alt {
+  background: linear-gradient(160deg, #de6448 0%, #b9422a 100%);
+}
+.mw-brick.is-rem {
+  background: linear-gradient(160deg, #fbd160 0%, #d48312 100%);
+  border-color: #965704;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    3px -3px 0 #ffe294,
+    4px -2px 0 #965704,
+    4px 0 0 #965704;
+}
+.mw-brick.is-ghost {
+  background: rgba(255, 244, 220, 0.45);
+  border: 1.5px dashed #c9730c;
+  box-shadow: none;
+  animation: none;
+}
+
+.mw-course-bar {
+  height: 18px;
+  min-width: 190px;
+  border-radius: 5px;
+  background: linear-gradient(160deg, #e77153 0%, #c84b31 100%);
+  border: 1px solid #96331e;
+  box-shadow: 4px -4px 0 #f08a6d, 5px 0 0 #8a2e1a;
+  color: #fff;
+  font-family: var(--mm-font-num, sans-serif);
+  font-size: 10.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  padding: 0 8px;
+}
+
+@keyframes mwBrickDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mw-sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: var(--mm-surface-muted, #faf8f2);
+  border: 1.5px solid var(--mm-border, #e3dcc9);
+}
+.mw-slider-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--mm-ink-soft, #3f554a);
+}
+.mw-slider-field input[type="range"] {
+  accent-color: var(--mm-brand, #1f5a45);
+  min-height: 28px;
+}
+
+.mw-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 7px;
+}
+.mw-stat {
+  background: var(--mm-surface-muted, #faf8f2);
+  border: 1.5px solid var(--mm-border, #e3dcc9);
+  border-radius: 12px;
+  padding: 7px 6px;
+  text-align: center;
+}
+.mw-stat small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--mm-muted, #5f7167);
+}
+.mw-stat b {
+  font-family: var(--mm-font-num, sans-serif);
+  font-size: 17px;
+  color: var(--mm-ink, #172d24);
+}
+
+/* Paint mode grid + bucket */
+.mw-paint-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+}
+.mw-paint-grid {
+  display: grid;
+  gap: 3px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #e9e4d5;
+  border: 2px solid #96331e;
+  margin: 0 auto;
+  max-width: 100%;
+  direction: ltr;
+}
+.mw-sq {
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  background: #f3efe4;
+  border: 1px dashed #b9b19d;
+  display: grid;
+  place-items: center;
+  font-family: var(--mm-font-num, sans-serif);
+  font-size: 9px;
+  font-weight: 700;
+  color: #6b7268;
+  transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+.mw-sq.painted {
+  background: linear-gradient(145deg, #2ca070, #1f5a45);
+  border: 1px solid #143d2e;
+  color: #fff;
+}
+.mw-sq.window {
+  background: linear-gradient(145deg, #d7ecfc, #8fc8f0);
+  border: 1.5px solid #216ca8;
+  color: #16446b;
+}
+.mw-bucket-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Orchard interactive equal-distribution scene */
+.mw-orchard-baskets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 9px;
+  direction: ltr;
+}
+.mw-obasket {
+  background: var(--mm-surface, #fff);
+  border: 2px solid var(--mm-border, #e3dcc9);
+  border-radius: 16px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 98px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+}
+.mw-obasket:hover {
+  border-color: var(--mm-brand-border, #add9c2);
+}
+.mw-obasket.is-over {
+  border-color: var(--mm-over, #cf483a);
+  background: var(--mm-over-soft, #fdebe8);
+}
+.mw-obasket.is-under {
+  border-color: var(--mm-gold, #f4b93b);
+  background: var(--mm-rem-soft, #fff4dc);
+}
+.mw-obasket.is-balanced {
+  border-color: var(--mm-quo, #1d865b);
+  background: var(--mm-quo-soft, #e2f5ec);
+}
+.mw-obasket-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--mm-font-num, sans-serif);
+  font-size: 12px;
+  font-weight: 700;
+}
+.mw-obasket-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  min-height: 32px;
+}
+.mw-obasket-minus {
+  min-height: 36px;
+  border-radius: 9px;
+  background: var(--mm-surface-soft, #f3efe4);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--mm-ink-soft, #3f554a);
+}
+.mw-orchard-fb {
+  padding: 10px 12px;
+  border-radius: 13px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.75;
+}
+.mw-orchard-fb.ok {
+  background: var(--mm-quo-soft, #e2f5ec);
+  border: 1.5px solid var(--mm-quo-border, #9adab9);
+  color: #145e3d;
+}
+.mw-orchard-fb.warn {
+  background: var(--mm-rem-soft, #fff4dc);
+  border: 1.5px solid var(--mm-rem-border, #f0ca75);
+  color: #7d4905;
+}
+.mw-orchard-fb.err {
+  background: var(--mm-over-soft, #fdebe8);
+  border: 1.5px solid var(--mm-over-border, #efb2a9);
+  color: #8f2d22;
+}
+
+@media (min-width: 640px) {
+  .mw-brick {
+    width: 24px;
+    height: 16px;
+  }
+  .mw-paint-layout {
+    grid-template-columns: 1fr 150px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mw-wall-rig,
+  .mw-brick,
+  .mw-sq {
+    animation: none !important;
+    transition: none !important;
+  }
+}

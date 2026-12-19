@@ -72,14 +72,18 @@ export const LEARNING_MODULES: LearningModule[] = [
     kind: "lesson",
     title: "مفتاح القسمة",
     domainLabel: "الحساب · درس تفاعلي",
-    description:
-      "درس مرئي يشرح معنى القسمة عبر التجميع، خط الأعداد، لعبة عملية، مختبر أعداد، وتحدّي النجوم.",
+        description:
+  "رحلة من شبه المحسوس (20÷5 بالتمر، بناء جدار طوب 3D، توزيع التفاح 47÷6) إلى القسمة المطوّلة ووضعيات مشكلة متدرجة.",
     symbol: "division",
     status: "available",
     href: "/lessons/division/",
     badge: "متاح الآن",
     estimatedMinutes: 12,
-    searchTerms: ["قسمة", "حساب", "مجموعات", "باقي", "division", "arithmetic"],
+    searchTerms: [
+      "قسمة", "حساب", "مجموعات", "باقي", "تمر",
+      "طوب", "جدار", "طلاء", "بستان", "وضعية مشكلة",
+      "ثلاثي الأبعاد", "division", "arithmetic",
+    ],
   },
   {
     id: "long-division-ref",

@@ -26,10 +26,12 @@
     "rounding",
   ]);
 
-  /**
-   * Reusable Educational Artifact Base Class
-   * Animations stay strictly step-by-step on user click (Next/Prev/Dot/Replay).
-   */
+  const SPEED_FACTORS = {
+    slow: { label: "بطيئة", factor: 1.8 },
+    normal: { label: "عادية", factor: 1 },
+    fast: { label: "سريعة", factor: 0.55 },
+  };
+
   class MerselArtifactBase extends HTMLElement {
     constructor() {
       super();
@@ -38,6 +40,9 @@
       this._stepCount = 1;
       this._triggerReplay = false;
       this._pendingRender = false;
+      this._paused = false;
+      this._speedKey = "normal";
+      this._openPanel = null; // null | "why" | "whatif"
 
       this.addEventListener("click", (e) => {
         const actionBtn = e.target.closest("[data-ma-action]");
@@ -47,15 +52,38 @@
             this.activeStep =
               this.activeStep >= this._stepCount - 1 ? 0 : this.activeStep + 1;
             this.showComplete = false;
+            this._paused = false;
+            this._openPanel = null;
             this._triggerReplay = true;
           } else if (action === "prev") {
             this.activeStep = Math.max(0, this.activeStep - 1);
             this.showComplete = false;
+            this._paused = false;
+            this._openPanel = null;
             this._triggerReplay = true;
           } else if (action === "replay") {
+            this._paused = false;
             this._triggerReplay = true;
+          } else if (action === "restart") {
+            this.activeStep = 0;
+            this.showComplete = false;
+            this._paused = false;
+            this._openPanel = null;
+            this._triggerReplay = true;
+          } else if (action === "toggle-pause") {
+            this._paused = !this._paused;
+            const card = this.querySelector(".ma-card");
+            if (card) card.classList.toggle("is-paused", this._paused);
+            actionBtn.textContent = this._paused ? "▶ متابعة" : "⏸ إيقاف مؤقت";
+            actionBtn.setAttribute("aria-pressed", String(this._paused));
+            return;
+          } else if (action === "toggle-why") {
+            this._openPanel = this._openPanel === "why" ? null : "why";
+          } else if (action === "toggle-whatif") {
+            this._openPanel = this._openPanel === "whatif" ? null : "whatif";
           } else if (action === "toggle-mode") {
             this.showComplete = !this.showComplete;
+            this._paused = false;
             if (!this.showComplete) this._triggerReplay = true;
           }
           this.render();
@@ -69,6 +97,46 @@
             Math.min(this._stepCount - 1, Number(dotBtn.dataset.maStep) || 0),
           );
           this.showComplete = false;
+          this._paused = false;
+          this._openPanel = null;
+          this._triggerReplay = true;
+          this.render();
+        }
+      });
+
+      this.addEventListener("change", (e) => {
+        const speedSelect = e.target.closest("[data-ma-speed]");
+        if (!speedSelect) return;
+        const key = speedSelect.value;
+        if (SPEED_FACTORS[key]) {
+          this._speedKey = key;
+          const card = this.querySelector(".ma-card");
+          if (card) {
+            card.style.setProperty(
+              "--ma-dur-factor",
+              String(SPEED_FACTORS[key].factor),
+            );
+          }
+        }
+      });
+
+      this.addEventListener("keydown", (e) => {
+        const tag = e.target?.tagName?.toLowerCase();
+        if (tag === "input" || tag === "select" || tag === "textarea") return;
+        if (this.showComplete || this.hasAttribute("hide-guide")) return;
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          this.activeStep =
+            this.activeStep >= this._stepCount - 1 ? 0 : this.activeStep + 1;
+          this._paused = false;
+          this._openPanel = null;
+          this._triggerReplay = true;
+          this.render();
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          this.activeStep = Math.max(0, this.activeStep - 1);
+          this._paused = false;
+          this._openPanel = null;
           this._triggerReplay = true;
           this.render();
         }
@@ -82,19 +150,20 @@
         10,
       );
       if (!Number.isNaN(initStep) && initStep >= 0) this.activeStep = initStep;
+      if (this.hasAttribute("data-enter")) this._triggerReplay = true;
       this.render();
     }
 
     attributeChangedCallback(name, oldVal, newVal) {
       if (!this.isConnected || oldVal === newVal) return;
-      if (name === "mode") {
-        this.showComplete = newVal === "complete";
-      }
+      if (name === "mode") this.showComplete = newVal === "complete";
+      if (name === "data-enter" && newVal !== null) this._triggerReplay = true;
       if (oldVal !== null && RESET_STEP_ATTRS.has(name)) {
         this.activeStep = 0;
+        this._paused = false;
+        this._openPanel = null;
         this._triggerReplay = true;
       }
-      // Batch multiple simultaneous setAttribute calls into one render frame
       if (this._pendingRender) return;
       this._pendingRender = true;
       queueMicrotask(() => {
@@ -116,6 +185,9 @@
       return "";
     }
     renderLegend() {
+      return "";
+    }
+    renderBridge() {
       return "";
     }
     renderStage() {
@@ -160,6 +232,24 @@
         this.getAttribute("title") || model.defaultTitle || "مرجع رياضي";
       const hideGuide = this.hasAttribute("hide-guide");
       const showFull = this.showComplete || hideGuide;
+      const speedFactor = SPEED_FACTORS[this._speedKey].factor;
+
+      const phaseBadge = step.phaseLabel
+        ? `<span class="ma-phase-pill ${step.phaseKind || ""}">${step.phaseLabel}</span>`
+        : "";
+
+      const extraPanelHTML =
+        this._openPanel === "why" && (step.whyText || step.hintText)
+          ? `<div class="ma-callout-panel" role="region" aria-label="لماذا وتلميح">
+               <strong>💡 لماذا نقوم بهذه الخطوة؟</strong>
+               ${step.whyText || ""}${step.hintText ? `<br><small>تلميح: ${step.hintText}</small>` : ""}
+             </div>`
+          : this._openPanel === "whatif" && step.whatIfText
+            ? `<div class="ma-callout-panel whatif" role="region" aria-label="ماذا يحدث لو">
+                 <strong>🔬 ماذا يحدث لو غيّرنا المعطيات؟</strong>
+                 ${step.whatIfText}
+               </div>`
+            : "";
 
       const guideHTML =
         hideGuide || this.showComplete
@@ -176,11 +266,14 @@
                       : idx < this.activeStep
                         ? "done"
                         : "";
-                  return `<button type="button" class="ma-step-dot ${cls}" data-ma-step="${idx}" aria-label="الخطوة ${idx + 1}" aria-selected="${idx === this.activeStep}">${idx + 1}</button>`;
+                  return `<button type="button" class="ma-step-dot ${cls}" data-ma-step="${idx}" aria-label="الخطوة ${idx + 1} من ${this._stepCount}" aria-selected="${idx === this.activeStep}">${idx + 1}</button>`;
                 })
                 .join("")}
             </div>
-            <span class="ma-progress-label mm-num">${this.activeStep + 1} / ${this._stepCount} (${percent}%)</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              ${phaseBadge}
+              <span class="ma-progress-label">الخطوة ${this.activeStep + 1} من ${this._stepCount}</span>
+            </div>
           </div>
 
           <div class="ma-progress-bar"><span style="width:${percent}%"></span></div>
@@ -196,33 +289,63 @@
 
           ${
             step.chips && step.chips.length
-              ? `
-            <div class="ma-guide-math">
-              ${step.chips
-                .map(
-                  (c) => `
-                <div class="ma-math-chip">
-                  <small>${c.label}</small>
-                  <strong>${c.expr}</strong>
-                </div>
-              `,
-                )
-                .join("")}
-            </div>`
+              ? `<div class="ma-guide-math">
+                  ${step.chips
+                    .map(
+                      (c) => `
+                    <div class="ma-math-chip">
+                      <small>${c.label}</small>
+                      <strong>${c.expr}</strong>
+                    </div>`,
+                    )
+                    .join("")}
+                </div>`
               : ""
           }
 
           ${step.takeaway ? `<p class="ma-step-takeaway">${step.takeaway}</p>` : ""}
 
+          <div class="ma-guide-tools">
+            ${
+              step.whyText || step.hintText
+                ? `<button type="button" class="ma-mini-btn${this._openPanel === "why" ? " active" : ""}" data-ma-action="toggle-why">💡 لماذا؟ / تلميح</button>`
+                : ""
+            }
+            ${
+              step.whatIfText
+                ? `<button type="button" class="ma-mini-btn${this._openPanel === "whatif" ? " active" : ""}" data-ma-action="toggle-whatif">🔬 ماذا يحدث لو؟</button>`
+                : ""
+            }
+            <button type="button" class="ma-mini-btn" data-ma-action="toggle-pause" aria-pressed="${this._paused}">${this._paused ? "▶ متابعة" : "⏸ إيقاف مؤقت"}</button>
+            <label class="ma-speed-wrap">
+              <span>سرعة الحركة</span>
+              <select data-ma-speed aria-label="سرعة الحركة">
+                ${Object.entries(SPEED_FACTORS)
+                  .map(
+                    ([k, v]) =>
+                      `<option value="${k}"${k === this._speedKey ? " selected" : ""}>${v.label}</option>`,
+                  )
+                  .join("")}
+              </select>
+            </label>
+          </div>
+
+          ${extraPanelHTML}
+
           <div class="ma-controls">
             <button type="button" class="mm-btn mm-btn-secondary mm-btn-sm" data-ma-action="prev" ${this.activeStep === 0 ? "disabled" : ""}>→ السابق</button>
-            <button type="button" class="mm-btn mm-btn-soft-blue mm-btn-sm" data-ma-action="replay" title="إعادة حركة الخطوة">↻ إعادة</button>
-            <button type="button" class="mm-btn mm-btn-primary mm-btn-sm" data-ma-action="next">${isLast ? "↻ أعد من البداية" : "الخطوة التالية ←"}</button>
+            <button type="button" class="mm-btn mm-btn-soft-blue mm-btn-sm" data-ma-action="replay" title="أعد هذه الخطوة">↻ أعد هذه الخطوة</button>
+            ${
+              this.activeStep > 0
+                ? `<button type="button" class="mm-btn mm-btn-secondary mm-btn-sm" data-ma-action="restart" title="إعادة من البداية">↺ البداية</button>`
+                : ""
+            }
+            <button type="button" class="mm-btn mm-btn-primary mm-btn-sm" data-ma-action="next">${isLast ? "↺ إعادة من البداية" : "التالي ←"}</button>
           </div>
         </section>`;
 
       this.innerHTML = `
-        <section class="ma-card" dir="rtl">
+        <section class="ma-card${this._paused ? " is-paused" : ""}" dir="rtl" style="--ma-dur-factor:${speedFactor}">
           <header class="ma-header">
             <div class="ma-title-group">
               <div class="ma-icon-badge">${this.renderIcon()}</div>
@@ -240,6 +363,8 @@
           <div class="ma-legend-wrap">${this.renderLegend(model)}</div>
 
           ${guideHTML}
+
+          ${this.renderBridge(model, step, this.activeStep, showFull)}
 
           <div class="ma-stage-viewport" tabindex="0">
             ${this.renderStage(model, step, this.activeStep, showFull)}

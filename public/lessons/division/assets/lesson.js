@@ -294,7 +294,7 @@
   let gameThemeId = "apple";
 
   /* ===================== Lesson Data (6 Click-Controlled Steps Each) ===================== */
-  const EXAMPLES = [
+  const EXAMPLES = window.MerselScenarios?.EXAMPLES || [
     { id: "15-3", a: 15, b: 3, tag: "تمهيد" },
     { id: "54-6", a: 54, b: 6, tag: "" },
     { id: "73-8", a: 73, b: 8, tag: "باقٍ" },
@@ -317,7 +317,7 @@
     const hasTurbo = q > 10;
     const extraQ = q - 10;
 
-    return [
+    const steps = [
       {
         title: "1. افهم السؤال",
         mood: "happy",
@@ -377,12 +377,26 @@
         kind: "verify",
       },
     ];
+    if (curEx.scene === "bricks") {
+      steps[0].text = curEx.story;
+      steps[0].look = "اضغط على التالي لبناء صف واحد في كل مرة.";
+      steps.splice(1, 1, ...Array.from({length:q}, (_, i) => ({
+        kind:"pack", rows:i+1, mood:"wow", title:"بناء الصف " + (i+1),
+        text:`استعملنا <b dir="ltr">${i+1} × ${b} = ${(i+1)*b}</b> طوبة. المتبقي <b dir="ltr">${a} − ${(i+1)*b} = ${a-(i+1)*b}</b>.`,
+        look:i+1 === q && r ? "لاحظ الطوب المتبقي والفراغات في الصف الأخير." : "انظر إلى الصف الجديد."
+      })));
+      steps.forEach((step,i)=>step.title=step.title.replace(/^\d+\./, (i+1)+"."));
+    }
+    return steps;
   }
 
   /* ===================== Step Animation Timer Manager ===================== */
   let animTimers = [];
   let animToken = 0;
+  let activeWorld;
   function clearAnimTimers() {
+    activeWorld?.destroy();
+    activeWorld = null;
     animTimers.forEach((t) => clearTimeout(t));
     animTimers = [];
     animToken++;
@@ -411,6 +425,13 @@
   }
 
   function renderEqStage() {
+    const banner = $("scenarioBanner");
+    if (banner) {
+      banner.innerHTML = curEx.story
+        ? `<div class="da-bridge-head"><span>${curEx.icon || "📘"} وضعية من الواقع — ${curEx.title || ""}</span><small>شبه محسوس ← مجرد</small></div>
+           <p style="margin:0;font-size:13.5px;line-height:1.8;color:var(--mm-ink)">${curEx.story}</p>`
+        : "";
+    }
     const { a, b } = curEx;
     const q = Math.floor(a / b),
       r = a % b;
@@ -420,13 +441,13 @@
     <span class="eq-op">÷</span>
     <button type="button" class="eq-part p-dvs${selectedEqPart === "dvs" ? " selected" : ""}" data-part="dvs">${b}<small>حجم المجموعة</small></button>
     <span class="eq-op">=</span>
-    <button type="button" class="eq-part p-quo${selectedEqPart === "quo" ? " selected" : ""}" data-part="quo">${q}<small>المجموعات</small></button>
-    ${r > 0 ? `<button type="button" class="eq-part p-rem${selectedEqPart === "rem" ? " selected" : ""}" data-part="rem">باقي ${r}<small>المتبقي</small></button>` : ""}
+    <button type="button" class="eq-part p-quo${selectedEqPart === "quo" ? " selected" : ""}" data-part="quo">${curStep ? q : "؟"}<small>المجموعات</small></button>
+    ${curStep && r > 0 ? `<button type="button" class="eq-part p-rem${selectedEqPart === "rem" ? " selected" : ""}" data-part="rem">باقي ${r}<small>المتبقي</small></button>` : ""}
   `;
     const msgs = {
       div: `العدد الكبير <b class="c-div num">${a}</b>: هو كل الأشياء التي نملكها في البداية!`,
       dvs: `العدد <b class="c-dvs num">${b}</b>: نضع <b class="num">${b}</b> أشياء داخل كل مجموعة واحدة.`,
-      quo: `الناتج <b class="c-quo num">${q}</b>: هذا هو عدد المجموعات الكاملة التي صنعناها.`,
+      quo: !curStep ? "كم مجموعة كاملة تتوقع؟" : `الناتج <b class="c-quo num">${q}</b>: هذا هو عدد المجموعات الكاملة التي صنعناها.`,
       rem: `الباقي <b class="c-rem num">${r}</b>: بقي <b class="num">${r}</b> خارج السلال لأنه أصغر من <b class="num">${b}</b>.`,
     };
     const bubble = $("eqBubble");
@@ -622,7 +643,15 @@
 
     const stage = $("stepStage");
 
-    if (s.kind === "intro") {
+    renderEqStage();
+    if (curEx.scene === "bricks" && ["intro","pack"].includes(s.kind)) {
+      const rows = s.rows || 0;
+      const show = rows === q && r > 0;
+      activeWorld = window.MerselWorld.mountBrickWall(stage, {
+        totalBricks:a, bricksPerRow:b, completedRows:rows, highlightRow:rows-1,
+        showRemainder:show, showMissingGhosts:show
+      });
+    } else if (s.kind === "intro") {
       const showTokens = Math.min(a, 54);
       stage.innerHTML = `
       <div class="live-stats">
@@ -1206,123 +1235,8 @@
     qAnswered = false,
     padVal = "";
 
-  function shuffle(arr) {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  }
-
-  function makeChoices(answer, extras = []) {
-    const set = new Set([answer, ...extras]);
-    const offsets = [1, -1, 2, -2, 3];
-    for (const off of offsets) {
-      if (set.size >= 4) break;
-      const cand = answer + off;
-      if (cand >= 0) set.add(cand);
-    }
-    return shuffle(Array.from(set).slice(0, 4));
-  }
-
   function generateQuizDeck() {
-    const exactPool = [
-      [18, 3],
-      [24, 4],
-      [36, 6],
-      [42, 7],
-      [54, 6],
-      [64, 8],
-      [48, 8],
-      [35, 5],
-    ];
-    const remPool = [
-      [17, 5],
-      [23, 4],
-      [29, 6],
-      [38, 7],
-      [50, 8],
-      [73, 8],
-      [41, 6],
-      [34, 5],
-    ];
-    const e1 = exactPool[Math.floor(Math.random() * exactPool.length)];
-    const e2 = exactPool.filter((x) => x !== e1)[
-      Math.floor(Math.random() * (exactPool.length - 1))
-    ];
-    const r1 = remPool[Math.floor(Math.random() * remPool.length)];
-    const r2 = remPool.filter((x) => x !== r1)[
-      Math.floor(Math.random() * (remPool.length - 1))
-    ];
-    const r3 = [73, 8];
-
-    return [
-      {
-        type: "choice",
-        prompt: "كم مجموعة كاملة نستطيع صنعها؟",
-        a: e1[0],
-        b: e1[1],
-        q: e1[0] / e1[1],
-        r: 0,
-        eqHTML: `<span class="c-div">${e1[0]}</span> ÷ <span class="c-dvs">${e1[1]}</span> = <span class="q-blank">?</span>`,
-        answer: e1[0] / e1[1],
-        options: makeChoices(e1[0] / e1[1]),
-        explain: `${e1[1]} × ${e1[0] / e1[1]} = ${e1[0]} بالضبط!`,
-      },
-      {
-        type: "choice",
-        prompt: "ما هو الباقي (القطع المتبقية خارج السلال)؟",
-        a: r1[0],
-        b: r1[1],
-        q: Math.floor(r1[0] / r1[1]),
-        r: r1[0] % r1[1],
-        eqHTML: `<span class="c-div">${r1[0]}</span> ÷ <span class="c-dvs">${r1[1]}</span> = <span class="c-quo">${Math.floor(r1[0] / r1[1])}</span> <span style="font-size:20px;color:var(--rem)">والباقي</span> <span class="q-blank">?</span>`,
-        answer: r1[0] % r1[1],
-        options: makeChoices(r1[0] % r1[1], [0, r1[1]]),
-        explain: `${r1[1]} × ${Math.floor(r1[0] / r1[1])} = ${Math.floor(r1[0] / r1[1]) * r1[1]}، ثم ${r1[0]} − ${Math.floor(r1[0] / r1[1]) * r1[1]} = ${r1[0] % r1[1]}.`,
-      },
-      {
-        type: "choice",
-        prompt: `أي مضاعف للعدد ${r2[1]} لا يتجاوز ${r2[0]} وهو الأقرب له؟`,
-        a: r2[0],
-        b: r2[1],
-        q: Math.floor(r2[0] / r2[1]),
-        r: r2[0] % r2[1],
-        eqHTML: `<span class="c-dvs">${r2[1]}</span> × ? ≤ <span class="c-div">${r2[0]}</span>`,
-        answer: Math.floor(r2[0] / r2[1]) * r2[1],
-        options: shuffle([
-          (Math.floor(r2[0] / r2[1]) - 1) * r2[1],
-          Math.floor(r2[0] / r2[1]) * r2[1],
-          (Math.floor(r2[0] / r2[1]) + 1) * r2[1],
-          (Math.floor(r2[0] / r2[1]) + 2) * r2[1],
-        ]),
-        explain: `${Math.floor(r2[0] / r2[1]) * r2[1]} أصغر من ${r2[0]}، أما ${(Math.floor(r2[0] / r2[1]) + 1) * r2[1]} فأكبر من ${r2[0]}!`,
-      },
-      {
-        type: "choice",
-        prompt: "أكمل عملية التحقق بالضرب:",
-        a: e2[0],
-        b: e2[1],
-        q: e2[0] / e2[1],
-        r: 0,
-        eqHTML: `<span class="c-dvs">${e2[1]}</span> × <span class="q-blank">?</span> = <span class="c-div">${e2[0]}</span>`,
-        answer: e2[0] / e2[1],
-        options: makeChoices(e2[0] / e2[1]),
-        explain: `لأن ${e2[0]} ÷ ${e2[1]} = ${e2[0] / e2[1]}، فإن ${e2[1]} × ${e2[0] / e2[1]} = ${e2[0]}.`,
-      },
-      {
-        type: "pad",
-        prompt: "اكتب عدد المجموعات الكاملة (بدون الباقي):",
-        a: r3[0],
-        b: r3[1],
-        q: 9,
-        r: 1,
-        eqHTML: `<span class="c-div">73</span> ÷ <span class="c-dvs">8</span> = <span class="q-blank" id="padEqBlank">?</span>`,
-        answer: 9,
-        explain: "8 × 9 = 72، و73 − 72 = 1. أما 8 × 10 = 80 فهي أكبر من 73!",
-      },
-    ];
+    return window.MerselScenarios.buildGraduatedQuizDeck();
   }
 
   function startQuiz() {
@@ -1396,6 +1310,9 @@
 
     body.innerHTML = `
     <div class="quiz-q-card">
+      <span class="mm-badge">${q.level}</span>
+      ${q.showPictorialBeforeAnswer ? buildGroupsHTML(q.a,q.b) : ""}
+      <details><summary>💡 أظهر التلميح</summary>${q.hint}</details>
       <div class="quiz-prompt">${q.prompt}</div>
       <div class="quiz-big-eq">${q.eqHTML}</div>
       ${inputUI}
@@ -1462,6 +1379,7 @@
     <div class="quiz-fb ${ok ? "ok" : "no"}">
       <div><b>${ok ? "رائع يا بطل! إجابة صحيحة ⭐" : `قريب جداً! الجواب الصحيح هو <span class="num">${q.answer}</span>`}</b></div>
       <div class="num" style="margin-top:4px">${q.explain}</div>
+      ${ok ? "" : q.wrongFeedback?.(val) || ""}
       ${miniDots}
       <div style="margin-top:10px">
         <button class="mm-btn mm-btn-primary mm-btn-sm" id="quizNextBtn" type="button">${qIdx === quizDeck.length - 1 ? "شاهد نتيجتك 🏆" : "السؤال التالي ←"}</button>
@@ -1512,6 +1430,9 @@
   renderTabs();
   renderEqStage();
   renderStep();
+  if ($("orchardMount") && window.MerselWorld) {
+    window.MerselWorld.mountOrchard($("orchardMount"), { total: 47, baskets: 6 });
+  }
   initGame(19, 4);
   renderLab();
   startQuiz();
