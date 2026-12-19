@@ -35,7 +35,7 @@ assert.match(basic, /5 × 10/);
 
 const multiDigit = render({ dividend: "19879", divisor: "18", "show-multiples": "" });
 assert.match(multiDigit, /19879 = \(18 × 1104\) \+ 7/);
-assert.deepEqual(rowTexts(multiDigit, "da-subtract"), ["−18", "−018", "−0000", "−00072"]);
+assert.deepEqual(rowTexts(multiDigit, "da-subtract"), ["18", "018", "0000", "00072"]);
 assert.deepEqual(rowTexts(multiDigit, "da-brought"), ["018", "0007", "00079"]);
 assert.deepEqual(rowTexts(multiDigit, "da-remainder"), ["00007"]);
 
