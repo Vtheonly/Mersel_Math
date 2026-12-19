@@ -1,0 +1,219 @@
+/* Hub page layout consuming the unified Mersel UI tokens from /design-system/mersel-ui.css */
+.hub-shell {
+  min-height: 100vh;
+}
+
+.hub-main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 24px 18px 80px;
+}
+
+.hub-hero {
+  background: linear-gradient(145deg, #e4f4eb 0%, #fdf4dd 100%);
+  border: 2px solid #d4e2d4;
+  border-radius: 28px;
+  padding: 32px 28px;
+  box-shadow: var(--mm-shadow-card);
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: 22px;
+  align-items: center;
+}
+
+.hub-hero h1 {
+  margin: 10px 0;
+  font-size: clamp(28px, 4.5vw, 42px);
+  line-height: 1.28;
+  color: var(--mm-brand);
+}
+.hub-hero h1 em {
+  font-style: normal;
+  color: var(--mm-rem);
+}
+.hub-hero p {
+  margin: 0 0 18px;
+  font-size: 14.5px;
+  line-height: 1.9;
+  color: var(--mm-ink-soft);
+  max-width: 520px;
+}
+
+.hub-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.hub-preview-card {
+  background: var(--mm-surface);
+  border: 2px solid var(--mm-border);
+  border-radius: 24px;
+  padding: 20px 16px;
+  box-shadow: 0 6px 0 #d5e0d4;
+  text-align: center;
+}
+
+.hub-eq-tiles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  direction: ltr;
+  font-family: var(--mm-font-num);
+  font-size: clamp(32px, 5vw, 44px);
+  font-weight: 700;
+}
+
+.hub-tile {
+  min-width: 56px;
+  padding: 9px 12px;
+  border-radius: 16px;
+  border: 2px solid transparent;
+}
+.hub-tile.div {
+  background: var(--mm-div-soft);
+  color: var(--mm-div);
+  border-color: var(--mm-div-border);
+}
+.hub-tile.dvs {
+  background: var(--mm-dvs-soft);
+  color: var(--mm-dvs);
+  border-color: var(--mm-dvs-border);
+}
+.hub-tile.quo {
+  background: var(--mm-quo-soft);
+  color: var(--mm-quo);
+  border-color: var(--mm-quo-border);
+}
+
+.hub-dot-groups {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 14px;
+}
+.hub-dot-box {
+  display: grid;
+  grid-template-columns: repeat(3, 8px);
+  gap: 3.5px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--mm-quo-soft);
+  border: 1.5px solid var(--mm-quo-border);
+}
+.hub-dot-box i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mm-quo);
+  display: block;
+}
+
+.hub-section-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 32px 0 14px;
+  flex-wrap: wrap;
+}
+.hub-section-head h2 {
+  margin: 5px 0 0;
+  font-size: clamp(20px, 3.5vw, 25px);
+}
+
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.module-card {
+  text-align: right;
+  background: var(--mm-surface);
+  border: 2px solid var(--mm-border);
+  border-radius: var(--mm-radius-xl);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--mm-ink);
+  box-shadow: var(--mm-shadow-card);
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.module-card.available:hover {
+  transform: translateY(-3px);
+  border-color: var(--mm-brand-border);
+}
+
+.module-icon-box {
+  width: 50px;
+  height: 50px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  background: var(--mm-brand-soft);
+  color: var(--mm-brand);
+  border: 1.5px solid var(--mm-brand-border);
+}
+
+.module-card h3 {
+  margin: 4px 0 0;
+  font-size: 17px;
+  color: var(--mm-ink);
+}
+.module-card p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--mm-muted);
+}
+
+.module-cta {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mm-brand);
+}
+
+.module-card.upcoming {
+  background: var(--mm-surface-muted);
+  box-shadow: var(--mm-shadow-sm);
+  opacity: 0.78;
+}
+.module-card.upcoming .module-icon-box {
+  background: var(--mm-surface-soft);
+  color: var(--mm-muted);
+  border-color: var(--mm-border);
+  font-family: var(--mm-font-num);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+@media (max-width: 780px) {
+  .hub-hero {
+    grid-template-columns: 1fr;
+    padding: 22px 18px;
+    text-align: center;
+  }
+  .hub-hero p {
+    margin-inline: auto;
+  }
+  .hub-hero-actions {
+    justify-content: center;
+  }
+  .module-grid {
+    grid-template-columns: 1fr;
+  }
+}

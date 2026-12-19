@@ -1,18 +1,68 @@
 {
-  "name": "Mersel Math — تعلّم الرياضيات",
+  "id": "/",
+  "name": "Mersel Math — منصّة تعلّم الرياضيات بالفهم",
   "short_name": "Mersel Math",
+  "description": "تطبيق ويب تقدّمي لتعلّم الحساب والكسور والجبر والهندسة عبر الخطوات المرئية والمختبرات التفاعلية.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
   "background_color": "#f9f6ee",
   "theme_color": "#1f5a45",
+  "categories": ["education", "kids"],
   "icons": [
     {
       "src": "/assets/brand-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/brand-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "استكشف المواضيع",
+      "short_name": "المواضيع",
+      "url": "/#topics",
+      "icons": [
+        {
+          "src": "/assets/brand-mark.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "مفتاح القسمة",
+      "short_name": "درس القسمة",
+      "url": "/lessons/division/",
+      "icons": [
+        {
+          "src": "/assets/brand-mark.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "مرجع القسمة المطوّلة",
+      "short_name": "المرجع",
+      "url": "/artifact/long-division/",
+      "icons": [
+        {
+          "src": "/assets/brand-mark.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
     }
   ]
 }

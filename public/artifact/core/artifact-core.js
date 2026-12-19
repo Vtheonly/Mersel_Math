@@ -1,7 +1,6 @@
 (() => {
   "use strict";
 
-  // Unified SVG Symbols shared across all artifacts & pages (never relies on font fallback for ÷ or ⟌)
   const MerselSymbols = {
     divisionMark(size = 20) {
       return `<svg class="mm-div-svg" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
@@ -20,15 +19,16 @@
     },
   };
 
+  const RESET_STEP_ATTRS = new Set([
+    "dividend",
+    "divisor",
+    "precision",
+    "rounding",
+  ]);
+
   /**
    * Reusable Educational Artifact Base Class
-   * Subclasses implement:
-   *  - computeModel()
-   *  - buildSteps(model) -> [{ title, lookText, focusValue, description, chips, takeaway, stageState }]
-   *  - renderHeaderMeta(model)
-   *  - renderLegend(model)
-   *  - renderStage(model, step, stepIndex, showFull)
-   *  - renderExtras(model, stepIndex, showFull)
+   * Animations stay strictly step-by-step on user click (Next/Prev/Dot/Replay).
    */
   class MerselArtifactBase extends HTMLElement {
     constructor() {
@@ -36,6 +36,8 @@
       this.activeStep = 0;
       this.showComplete = false;
       this._stepCount = 1;
+      this._triggerReplay = false;
+      this._pendingRender = false;
 
       this.addEventListener("click", (e) => {
         const actionBtn = e.target.closest("[data-ma-action]");
@@ -83,8 +85,22 @@
       this.render();
     }
 
-    attributeChangedCallback() {
-      if (this.isConnected) this.render();
+    attributeChangedCallback(name, oldVal, newVal) {
+      if (!this.isConnected || oldVal === newVal) return;
+      if (name === "mode") {
+        this.showComplete = newVal === "complete";
+      }
+      if (oldVal !== null && RESET_STEP_ATTRS.has(name)) {
+        this.activeStep = 0;
+        this._triggerReplay = true;
+      }
+      // Batch multiple simultaneous setAttribute calls into one render frame
+      if (this._pendingRender) return;
+      this._pendingRender = true;
+      queueMicrotask(() => {
+        this._pendingRender = false;
+        if (this.isConnected) this.render();
+      });
     }
 
     computeModel() {
@@ -143,6 +159,7 @@
       const title =
         this.getAttribute("title") || model.defaultTitle || "مرجع رياضي";
       const hideGuide = this.hasAttribute("hide-guide");
+      const showFull = this.showComplete || hideGuide;
 
       const guideHTML =
         hideGuide || this.showComplete
@@ -159,7 +176,7 @@
                       : idx < this.activeStep
                         ? "done"
                         : "";
-                  return `<button type="button" class="ma-step-dot ${cls}" data-ma-step="${idx}" aria-label="الخطوة ${idx + 1}">${idx + 1}</button>`;
+                  return `<button type="button" class="ma-step-dot ${cls}" data-ma-step="${idx}" aria-label="الخطوة ${idx + 1}" aria-selected="${idx === this.activeStep}">${idx + 1}</button>`;
                 })
                 .join("")}
             </div>
@@ -209,14 +226,14 @@
           <header class="ma-header">
             <div class="ma-title-group">
               <div class="ma-icon-badge">${this.renderIcon()}</div>
-              <div>
+              <div style="min-width:0">
                 <span class="ma-kicker">${kicker}</span>
                 <h3>${title}</h3>
               </div>
             </div>
             <div class="ma-header-right">
               ${this.renderHeaderMeta(model)}
-              ${!hideGuide ? `<button type="button" class="ma-mode-btn" data-ma-action="toggle-mode">${this.showComplete ? "🎯 الوضع التفاعلي خطوة بخطوة" : "📄 عرض الحل كاملاً"}</button>` : ""}
+              ${!hideGuide ? `<button type="button" class="ma-mode-btn" data-ma-action="toggle-mode">${this.showComplete ? "🎯 خطوة بخطوة" : "📄 الحل كاملاً"}</button>` : ""}
             </div>
           </header>
 
@@ -225,10 +242,10 @@
           ${guideHTML}
 
           <div class="ma-stage-viewport" tabindex="0">
-            ${this.renderStage(model, step, this.activeStep, this.showComplete || hideGuide)}
+            ${this.renderStage(model, step, this.activeStep, showFull)}
           </div>
 
-          ${this.renderExtras(model, this.activeStep, this.showComplete || hideGuide)}
+          ${this.renderExtras(model, this.activeStep, showFull, step)}
         </section>`;
 
       this._triggerReplay = false;

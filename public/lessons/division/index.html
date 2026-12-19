@@ -13,9 +13,10 @@
     <meta name="apple-mobile-web-app-title" content="Mersel Math" />
     <meta
       name="description"
-      content="مفتاح القسمة — درس تفاعلي لتعلّم القسمة بالأرقام العادية والخطوات المرئية."
+      content="مفتاح القسمة — درس تفاعلي ضمن منصّة Mersel Math لتعلّم القسمة بالأرقام القياسية والخطوات المرئية."
     />
     <title>مفتاح القسمة | Mersel Math</title>
+    <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -30,6 +31,7 @@
       href="/artifact/long-division/assets/long-division.css"
     />
     <link rel="stylesheet" href="/lessons/division/assets/lesson.css" />
+    <script src="/pwa/mersel-pwa.js" defer></script>
     <script src="/artifact/core/artifact-core.js" defer></script>
     <script
       src="/artifact/long-division/assets/division-math.js"
@@ -51,18 +53,18 @@
           <div class="mm-brand-mark">
             <img src="/assets/brand-mark.svg" alt="Mersel Math" />
           </div>
-          <div>
+          <div class="mm-brand-text">
             <b>Mersel Math</b>
-            <small>مفتاح القسمة · الدرس التفاعلي</small>
+            <small>الحساب · مفتاح القسمة</small>
           </div>
         </a>
         <div class="mm-top-actions">
           <div
-            class="mm-pill mm-pill-star"
+            class="mm-pill mm-pill-star pill-star"
             id="starPill"
             aria-label="عدد النجوم"
           >
-            <span class="star-ico">⭐</span>
+            <span class="star-ico" aria-hidden="true">⭐</span>
             <span class="num" id="starCount">0</span>
           </div>
           <button
@@ -104,7 +106,7 @@
               />
               <circle cx="15" cy="18.3" r="1.4" fill="#f4b93b" />
             </svg>
-            <span>المرجع</span>
+            <span class="mm-pill-label">المرجع</span>
           </a>
           <button
             class="mm-pill mm-pill-brand"
@@ -112,19 +114,31 @@
             type="button"
             aria-label="تثبيت التطبيق"
           >
-            <span>📲</span><span class="inst-label">ثبّت</span>
+            <span aria-hidden="true">📲</span>
+            <span class="mm-pill-label">ثبّت</span>
           </button>
         </div>
       </div>
     </header>
 
-    <div class="offline-chip" id="offlineBadge">✓ تعمل الآن بدون إنترنت</div>
+    <div class="mm-offline-chip" id="offlineBadge" role="status">
+      ✓ تعمل الآن بدون إنترنت
+    </div>
 
     <main>
+      <!-- Breadcrumb back to general math hub -->
+      <nav class="lesson-crumb" aria-label="مسار الصفحة">
+        <a href="/">الرئيسية</a>
+        <span aria-hidden="true">‹</span>
+        <a href="/#topics">الحساب</a>
+        <span aria-hidden="true">‹</span>
+        <strong>مفتاح القسمة</strong>
+      </nav>
+
       <!-- Hero -->
       <section class="hero" aria-label="مقدمة الدرس">
-        <div>
-          <span class="mm-badge">✨ تعلّم القسمة بالفهم والتمثيل المرئي</span>
+        <div class="hero-copy">
+          <span class="mm-badge">✨ وحدة الحساب · التمثيل المرئي</span>
           <h1>ما معنى القسمة؟<br />كم مجموعة كاملة؟</h1>
           <p>
             تتبّع المجموعات وخط الأعداد والقسمة المطوّلة خطوة بخطوة. اضغط
@@ -136,11 +150,7 @@
             </button>
             <a href="#game" class="mm-btn mm-btn-gold">🎮 تطبيق عملي</a>
           </div>
-          <div
-            class="mm-legend"
-            style="margin-top:12px"
-            aria-label="دليل ألوان الأعداد"
-          >
+          <div class="mm-legend" aria-label="دليل ألوان الأعداد">
             <span class="mm-legend-pill div"><i></i>المقسوم</span>
             <span class="mm-legend-pill dvs"><i></i>حجم المجموعة</span>
             <span class="mm-legend-pill quo"><i></i>عدد المجموعات</span>
@@ -226,7 +236,7 @@
               aria-label="أعد حركة هذه الخطوة"
               title="أعد الحركة"
             >
-              ↻
+              ↻ إعادة
             </button>
             <button class="mm-btn mm-btn-primary" id="nextBtn" type="button">
               التالي ←
@@ -488,54 +498,24 @@
     </main>
 
     <footer class="mm-footer">
-      <b>Mersel Math</b> · وحدة مفتاح القسمة ·
+      <b>Mersel Math</b> · وحدة الحساب (مفتاح القسمة) ·
       <span class="num">0 1 2 3 4 5 6 7 8 9</span>
     </footer>
 
-    <nav class="bottom-nav" aria-label="التنقل السريع">
-      <a href="#lesson" class="bnav-item active" data-sec="lesson"
+    <!-- Unified Native Mobile Bottom Tab Bar (shared visual style from mersel-ui.css) -->
+    <nav class="mm-bottom-nav" aria-label="التنقل داخل الدرس">
+      <a href="#lesson" class="mm-bnav-item active" data-sec="lesson"
         ><span class="ico">🎬</span><span>الدرس</span></a
       >
-      <a href="#game" class="bnav-item" data-sec="game"
+      <a href="#game" class="mm-bnav-item" data-sec="game"
         ><span class="ico">🧺</span><span>التطبيق</span></a
       >
-      <a href="#lab" class="bnav-item" data-sec="lab"
+      <a href="#lab" class="mm-bnav-item" data-sec="lab"
         ><span class="ico">🧪</span><span>المختبر</span></a
       >
-      <a href="#quiz" class="bnav-item" data-sec="quiz"
+      <a href="#quiz" class="mm-bnav-item" data-sec="quiz"
         ><span class="ico">⭐</span><span>التمرين</span></a
       >
     </nav>
-
-    <div
-      class="modal-backdrop"
-      id="installModal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="installTitle"
-    >
-      <div class="modal-sheet">
-        <div style="font-size:40px">📲</div>
-        <h3 id="installTitle">تثبيت Mersel Math</h3>
-        <p>
-          يمكنك إضافة المنصة إلى الشاشة الرئيسية للوصول السريع والعمل بدون
-          إنترنت.
-        </p>
-        <div class="modal-steps">
-          <strong>على iOS (Safari):</strong> اضغط زر المشاركة ⬆ ثم
-          <strong>«إضافة إلى الشاشة الرئيسية»</strong>.<br />
-          <strong>على Android (Chrome):</strong> افتح القائمة ⋮ ثم اختر
-          <strong>«تثبيت التطبيق»</strong>.
-        </div>
-        <button
-          class="mm-btn mm-btn-primary"
-          id="closeInstallModal"
-          type="button"
-          style="width:100%"
-        >
-          حسناً
-        </button>
-      </div>
-    </div>
   </body>
 </html>

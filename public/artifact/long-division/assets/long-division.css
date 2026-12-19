@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Long Division Artifact — Grid Layout & Step Spotlights
-   Inherits colors, typography & shell from mersel-ui.css + artifact-core.css
+   Long Division Artifact — Mobile-First Grid Layout & Step Spotlights
+   Inherits tokens & shell from mersel-ui.css + artifact-core.css
    ========================================================================== */
 division-artifact {
   display: block;
@@ -13,10 +13,10 @@ division-artifact {
   width: max-content;
   min-width: 100%;
   display: grid;
-  grid-template-columns: max-content 3px minmax(136px, max-content);
+  grid-template-columns: max-content 3px minmax(108px, max-content);
   align-items: stretch;
   justify-content: center;
-  gap: 16px;
+  gap: 10px;
   direction: ltr;
 }
 
@@ -33,7 +33,7 @@ division-artifact {
   text-align: right;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--mm-muted, #65766c);
+  color: var(--mm-muted, #5f7167);
   margin: 0 0 8px;
   width: 100%;
 }
@@ -50,9 +50,9 @@ division-artifact {
 .da-row {
   direction: ltr;
   display: grid;
-  grid-template-columns: 1.35rem repeat(var(--cols), 1.8rem);
+  grid-template-columns: 1.05rem repeat(var(--cols), 1.5rem);
   align-items: center;
-  min-height: 2.35rem;
+  min-height: 2.05rem;
   width: max-content;
   border-radius: 9px;
   transition: background 0.2s ease;
@@ -67,7 +67,7 @@ division-artifact {
   grid-row: 1;
   text-align: center;
   font-family: var(--mm-font-mono, monospace);
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1.35;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -76,7 +76,7 @@ division-artifact {
 
 .da-original .da-digit {
   color: var(--mm-div, #216ca8);
-  font-size: 26px;
+  font-size: 22px;
 }
 .da-original .da-digit.is-focus {
   background: #fff2c4;
@@ -94,12 +94,12 @@ division-artifact {
   place-items: center;
   font-family: var(--mm-font-mono, monospace);
   color: var(--mm-over, #cf483a);
-  font-size: 21px;
+  font-size: 19px;
   font-weight: 800;
 }
 
 .da-subtract .da-digit {
-  color: var(--mm-ink-soft, #41574c);
+  color: var(--mm-ink-soft, #3f554a);
 }
 .da-brought .da-digit {
   color: var(--mm-div, #216ca8);
@@ -128,19 +128,20 @@ division-artifact {
 
 .da-work-note {
   direction: rtl;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: #6b4e16;
   background: var(--mm-rem-soft, #fff4dc);
   border-inline-start: 3px solid var(--mm-rem, #c9730c);
-  padding: 7px 11px;
+  padding: 8px 11px;
   margin: 6px 0;
-  border-radius: 8px;
+  border-radius: 9px;
+  max-width: 100%;
 }
 
 .da-wall {
   width: 3px;
-  background: var(--mm-ink, #1b3228);
+  background: var(--mm-ink, #172d24);
   border-radius: 4px;
   min-height: 100%;
 }
@@ -149,7 +150,7 @@ division-artifact {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  min-width: 136px;
+  min-width: 108px;
   padding-top: 8px;
   text-align: center;
 }
@@ -164,14 +165,14 @@ division-artifact {
 
 .da-answer-label {
   font-size: 11.5px;
-  color: var(--mm-muted, #65766c);
+  color: var(--mm-muted, #5f7167);
   font-weight: 700;
 }
 
 .da-divisor,
 .da-quotient {
   font-family: var(--mm-font-mono, monospace);
-  font-size: clamp(24px, 3.8vw, 33px);
+  font-size: clamp(22px, 3.8vw, 32px);
   line-height: 1.3;
   font-weight: 800;
   direction: ltr;
@@ -202,7 +203,7 @@ division-artifact {
 
 .da-house-rule {
   height: 2.5px;
-  background: var(--mm-ink, #1b3228);
+  background: var(--mm-ink, #172d24);
   width: 100%;
   margin: 6px 0;
 }
@@ -217,23 +218,24 @@ division-artifact {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px 14px;
+  gap: 8px 12px;
   flex-wrap: wrap;
   text-align: center;
 }
 .da-result-label,
 .da-identity-label {
   font-size: 11.5px;
-  color: var(--mm-muted, #65766c);
+  color: var(--mm-muted, #5f7167);
   font-weight: 700;
   width: 100%;
 }
 .da-result-equation {
   font-family: var(--mm-font-mono, monospace);
-  font-size: clamp(19px, 3.8vw, 25px);
+  font-size: clamp(18px, 3.8vw, 24px);
   font-weight: 800;
   direction: ltr;
   color: var(--mm-brand, #1f5a45);
+  overflow-wrap: anywhere;
 }
 .da-remainder-pill {
   background: var(--mm-rem-soft, #fff4dc);
@@ -246,8 +248,8 @@ division-artifact {
 }
 .da-result-sub {
   width: 100%;
-  font-size: 11.5px;
-  color: var(--mm-ink-soft, #41574c);
+  font-size: 12px;
+  color: var(--mm-ink-soft, #3f554a);
   font-weight: 600;
 }
 
@@ -265,13 +267,15 @@ division-artifact {
 }
 .da-identity strong {
   font-family: var(--mm-font-mono, monospace);
-  font-size: clamp(15px, 3.2vw, 20px);
+  font-size: clamp(14px, 3.2vw, 19px);
   direction: ltr;
-  color: var(--mm-ink, #1b3228);
+  color: var(--mm-ink, #172d24);
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 .da-identity small {
   font-size: 11.5px;
-  color: var(--mm-muted, #65766c);
+  color: var(--mm-muted, #5f7167);
 }
 
 .da-decimal-panel,
@@ -290,13 +294,13 @@ division-artifact {
 }
 .da-decimal-panel > p {
   font-size: 12px;
-  color: var(--mm-muted, #65766c);
+  color: var(--mm-muted, #5f7167);
   margin: 0 0 10px;
 }
 
 .da-decimal-steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 8px;
 }
 .da-decimal-row {
@@ -308,7 +312,8 @@ division-artifact {
   flex-direction: column;
   gap: 3px;
   font-size: 11.5px;
-  color: var(--mm-ink-soft, #41574c);
+  color: var(--mm-ink-soft, #3f554a);
+  min-width: 0;
 }
 .da-decimal-row.is-active {
   border-color: var(--mm-gold, #f4b93b);
@@ -318,18 +323,20 @@ division-artifact {
 .da-decimal-row strong {
   font-family: var(--mm-font-mono, monospace);
   direction: ltr;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--mm-brand, #1f5a45);
   text-align: center;
+  overflow-wrap: anywhere;
 }
 .da-decimal-rem {
   color: var(--mm-rem, #c9730c);
   font-weight: 800;
 }
 
+/* Mobile-first multiples grid: 2 cols on phones -> 5 cols on tablets/desktop */
 .da-multiples-row {
   display: grid;
-  grid-template-columns: repeat(5, minmax(74px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
 }
 .da-multiple {
@@ -338,8 +345,9 @@ division-artifact {
   align-items: center;
   border: 1.5px solid var(--mm-border, #e3dcc9);
   background: var(--mm-surface, #fff);
-  padding: 7px 6px;
+  padding: 8px 6px;
   border-radius: 10px;
+  min-width: 0;
 }
 .da-multiple.is-used {
   background: var(--mm-quo-soft, #e2f5ec);
@@ -351,34 +359,38 @@ division-artifact {
   font-family: var(--mm-font-mono, monospace);
   direction: ltr;
   font-size: 11px;
-  color: var(--mm-muted, #65766c);
+  color: var(--mm-muted, #5f7167);
 }
 .da-multiple b {
   font-family: var(--mm-font-mono, monospace);
   direction: ltr;
   font-size: 15px;
-  color: var(--mm-ink, #1b3228);
+  color: var(--mm-ink, #172d24);
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 520px) {
+@media (min-width: 560px) {
   .da-operation {
-    gap: 10px;
-    grid-template-columns: max-content 3px minmax(108px, max-content);
+    gap: 16px;
+    grid-template-columns: max-content 3px minmax(136px, max-content);
   }
   .da-answer-house {
-    min-width: 108px;
+    min-width: 136px;
   }
   .da-row {
-    grid-template-columns: 1.05rem repeat(var(--cols), 1.45rem);
-    min-height: 2rem;
+    grid-template-columns: 1.35rem repeat(var(--cols), 1.8rem);
+    min-height: 2.35rem;
   }
   .da-digit {
-    font-size: 20px;
+    font-size: 24px;
   }
   .da-original .da-digit {
-    font-size: 22px;
+    font-size: 26px;
+  }
+  .da-sign {
+    font-size: 21px;
   }
   .da-multiples-row {
-    grid-template-columns: repeat(2, minmax(70px, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }

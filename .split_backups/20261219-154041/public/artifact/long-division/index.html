@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>القسمة المطوّلة — المرجع التفاعلي | Mersel Math</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/design-system/mersel-ui.css" />
+    <link rel="stylesheet" href="/artifact/core/artifact-core.css" />
+    <link
+      rel="stylesheet"
+      href="/artifact/long-division/assets/long-division.css"
+    />
+    <script src="/artifact/core/artifact-core.js" defer></script>
+    <script
+      src="/artifact/long-division/assets/division-math.js"
+      defer
+    ></script>
+    <script
+      src="/artifact/long-division/assets/long-division.js"
+      defer
+    ></script>
+    <style>
+      .ref-main {
+        max-width: 980px;
+        margin: auto;
+        padding: 20px 16px 80px;
+      }
+      .ref-hero {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        background: linear-gradient(145deg, #e4f4eb 0%, #fdf4dd 100%);
+        border: 2px solid #d5e2d5;
+        border-radius: 26px;
+        padding: 22px;
+        box-shadow: var(--mm-shadow-card);
+        margin-bottom: 24px;
+      }
+      .ref-symbol {
+        width: 66px;
+        height: 66px;
+        flex: 0 0 66px;
+        border-radius: 20px;
+        background: var(--mm-brand);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 4px 0 var(--mm-brand-dark);
+      }
+      .ref-hero h1 {
+        margin: 4px 0;
+        font-size: clamp(21px, 4vw, 29px);
+        color: var(--mm-brand);
+      }
+      .ref-hero p {
+        margin: 0;
+        font-size: 13.5px;
+        line-height: 1.85;
+        color: var(--mm-ink-soft);
+      }
+      .ref-example {
+        margin: 22px 0 30px;
+      }
+      .ref-example-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .ref-example-head h2 {
+        margin: 0;
+        font-size: 18px;
+        color: var(--mm-ink);
+      }
+      .ref-example-head p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--mm-muted);
+        font-weight: 600;
+      }
+      .ref-playground {
+        margin-bottom: 26px;
+      }
+      .pg-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: end;
+      }
+      .pg-field {
+        display: grid;
+        gap: 5px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--mm-ink-soft);
+      }
+      .pg-field input,
+      .pg-field select {
+        height: 42px;
+        padding: 0 12px;
+        border-radius: 12px;
+        border: 2px solid var(--mm-border);
+        background: #fff;
+        font-family: var(--mm-font-num);
+        font-size: 17px;
+        font-weight: 700;
+        direction: ltr;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="mm-topbar">
+      <div class="mm-topbar-in">
+        <a class="mm-brand" href="/">
+          <div class="mm-brand-mark">
+            <img src="/assets/brand-mark.svg" alt="Mersel Math" />
+          </div>
+          <div>
+            <b>Mersel Math</b>
+            <small>المرجع التفاعلي للقسمة المطوّلة</small>
+          </div>
+        </a>
+        <div class="mm-top-actions">
+          <a class="mm-pill mm-pill-soft" href="/lessons/division/">
+            <span>درس القسمة</span>
+          </a>
+          <a class="mm-pill" href="/">كل الوحدات</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="ref-main">
+      <section class="ref-hero">
+        <div class="ref-symbol" aria-hidden="true">
+          <svg width="38" height="38" viewBox="0 0 24 24">
+            <path
+              d="M9 5V17.5C9 18.9 7.8 20 6.5 20M9 5H20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+            />
+            <circle cx="15" cy="11.5" r="1.6" fill="#f4b93b" />
+            <rect
+              x="11.3"
+              y="14.4"
+              width="7.4"
+              height="2"
+              rx="1"
+              fill="#ffffff"
+            />
+            <circle cx="15" cy="18.3" r="1.6" fill="#f4b93b" />
+          </svg>
+        </div>
+        <div>
+          <span class="mm-badge">نموذج رياضي قابل لإعادة الاستخدام</span>
+          <h1>القسمة المطوّلة — المرجع التفاعلي</h1>
+          <p>
+            تتبّع كل خطوة في القسمة المطوّلة يدوياً: تحديد الجزء المقسوم، اختيار
+            المضاعف، الطرح، تنزيل الرقم التالي، والأرقام العشرية.
+          </p>
+        </div>
+      </section>
+
+      <!-- Interactive Live Customizer -->
+      <section class="mm-card ref-playground">
+        <h2 style="margin:0 0 10px;font-size:17px">
+          جرّب أي عملية قسمة مطوّلة
+        </h2>
+        <div class="pg-controls">
+          <label class="pg-field"
+            >المقسوم
+            <input id="pgA" type="number" value="578" min="0" max="999999"
+          /></label>
+          <label class="pg-field"
+            >المقسوم عليه
+            <input id="pgB" type="number" value="5" min="1" max="999"
+          /></label>
+          <label class="pg-field"
+            >منازل عشرية
+            <input id="pgP" type="number" value="0" min="0" max="6"
+          /></label>
+          <label class="pg-field"
+            >التقريب
+            <select id="pgR">
+              <option value="down">دون تقريب</option>
+              <option value="nearest">لأقرب قيمة</option>
+              <option value="up">للأعلى</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            id="pgApply"
+            class="mm-btn mm-btn-primary mm-btn-sm"
+          >
+            تحديث النموذج
+          </button>
+        </div>
+        <div style="margin-top:14px">
+          <division-artifact
+            id="pgArtifact"
+            dividend="578"
+            divisor="5"
+            precision="0"
+            show-multiples
+            title="مختبر القسمة المطوّلة"
+          ></division-artifact>
+        </div>
+      </section>
+
+      <section class="ref-example">
+        <div class="ref-example-head">
+          <h2>مثال 1 · <span class="mm-num">19879 ÷ 18</span></h2>
+          <p>مسألة تتضمّن صفراً في منتصف الحاصل للحفاظ على القيمة المكانية.</p>
+        </div>
+        <division-artifact
+          dividend="19879"
+          divisor="18"
+          show-multiples
+          title="صفر داخل الحاصل"
+        ></division-artifact>
+      </section>
+
+      <section class="ref-example">
+        <div class="ref-example-head">
+          <h2>
+            مثال 2 · <span class="mm-num">29 ÷ 7</span> (ثلاث منازل عشرية)
+          </h2>
+          <p>توضيح كيف نواصل القسمة بعد الفاصلة العشرية بضرب الباقي في 10.</p>
+        </div>
+        <division-artifact
+          dividend="29"
+          divisor="7"
+          precision="3"
+          rounding="nearest"
+          show-multiples
+          title="القسمة العشرية والتقريب"
+        ></division-artifact>
+      </section>
+    </main>
+
+    <footer class="mm-footer">
+      <b>Mersel Math</b> · نظام النماذج الرياضية التفاعلية القابلة لإعادة
+      الاستخدام
+    </footer>
+
+    <script>
+      document.getElementById("pgApply").addEventListener("click", () => {
+        const art = document.getElementById("pgArtifact");
+        art.activeStep = 0;
+        art.setAttribute(
+          "dividend",
+          document.getElementById("pgA").value || "0",
+        );
+        art.setAttribute(
+          "divisor",
+          document.getElementById("pgB").value || "1",
+        );
+        art.setAttribute(
+          "precision",
+          document.getElementById("pgP").value || "0",
+        );
+        art.setAttribute(
+          "rounding",
+          document.getElementById("pgR").value || "down",
+        );
+      });
+    </script>
+  </body>
+</html>

@@ -83,7 +83,6 @@
     buildSteps(m) {
       const steps = [];
 
-      // Step 0: Setup & First Glance
       const firstTarget = m.intSteps[0]
         ? m.intSteps[0].currentNum.toString()
         : m.aText;
@@ -105,13 +104,12 @@
           "نبدأ دائماً من أعلى قيمة مكانية (أقصى اليسار) ثم ننتقل رقماً تلو الآخر نحو اليمين.",
       });
 
-      // Steps 1..K: Integer steps
       m.intSteps.forEach((st, idx) => {
         const isLastInt = idx === m.intSteps.length - 1;
         const tooSmall = st.quotientDigit === "0";
         const nextAction =
           st.nextDigit !== null
-            ? `بقي لدينا <b class="mm-num">${st.remainderNum.toString()}</b>، وفي الخطوة التالية ننزل الرقم <b class="c-div mm-num">${st.nextDigit}</b> ليصبح العدد الجديد ready.`
+            ? `بقي لدينا <b class="mm-num">${st.remainderNum.toString()}</b>، وفي الخطوة التالية ننزل الرقم <b class="c-div mm-num">${st.nextDigit}</b> لمتابعة القسمة.`
             : m.precision > 0
               ? `انتهت الأرقام الصحيحة وبقي <b class="mm-num">${st.remainderNum.toString()}</b>. نضع الفاصلة العشرية ونواصل!`
               : `انتهت كل أرقام المقسوم! الباقي النهائي هو <b class="c-rem mm-num">${st.remainderNum.toString()}</b> (أصغر من ${m.bText}).`;
@@ -145,11 +143,10 @@
           takeaway:
             isLastInt && m.precision === 0
               ? `اكتملت القسمة الصحيحة: الحاصل <b class="c-quo mm-num">${m.integerQuotient}</b> والباقي <b class="c-rem mm-num">${m.integerRemainder}</b>.`
-              : nextAction.replace("ready", ""),
+              : nextAction,
         });
       });
 
-      // Handle dividend < divisor (0 integer steps)
       if (m.intSteps.length === 0) {
         steps.push({
           type: "too-small",
@@ -167,7 +164,6 @@
         });
       }
 
-      // Decimal steps
       m.decimalSteps.forEach((ds, dIdx) => {
         steps.push({
           type: "dec-step",
@@ -190,7 +186,6 @@
         });
       });
 
-      // Final summary & verification step (if multi-step)
       if (steps.length > 1) {
         steps.push({
           type: "verify",
@@ -210,7 +205,7 @@
       return steps;
     }
 
-    renderStage(m, step, stepIdx, showFull) {
+    renderStage(m, step, _stepIdx, showFull) {
       const revealInt = showFull
         ? m.intSteps.length
         : (step.revealIntCount ?? 0);
@@ -222,7 +217,6 @@
       const showFinalRem =
         revealInt === m.intSteps.length && m.intSteps.length > 0;
 
-      // Highlight digits in the top dividend row
       const focusIdx = activeIntIdx >= 0 ? m.intSteps[activeIntIdx].index : -1;
       const workRows = [
         rowHTML(
@@ -283,7 +277,6 @@
             ),
           );
         } else {
-          // Partial remainder revealed at current step before next digit drops
           workRows.push(
             rowHTML(
               st.remainderText,
@@ -301,7 +294,6 @@
         );
       }
 
-      // Build progressive quotient display
       const fullIntQ = m.integerQuotient;
       const revealedIntDigits =
         m.intSteps.length === 0
@@ -359,9 +351,8 @@
         </div>`;
     }
 
-    renderExtras(m, stepIdx, showFull) {
-      const steps = this.buildSteps(m);
-      const curStep = steps[stepIdx] || {};
+    renderExtras(m, _stepIdx, showFull, passedStep) {
+      const curStep = passedStep || {};
       const revealDec = showFull
         ? m.decimalSteps.length
         : (curStep.revealDecCount ?? 0);
