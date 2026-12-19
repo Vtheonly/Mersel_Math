@@ -13,7 +13,7 @@ globalThis.customElements = {
   define(name, constructor) { registry.set(name, constructor); }
 };
 
-await import("./long-division.js");
+await import("../../public/artifact/long-division/assets/long-division.js");
 const DivisionArtifact = registry.get("division-artifact");
 assert.ok(DivisionArtifact, "custom element registers");
 
