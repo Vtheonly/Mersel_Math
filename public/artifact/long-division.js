@@ -209,41 +209,41 @@
           '</div>'
         : '<div class="da-result-sub">الناتج: ' + q + ' · الباقي: ' + r + '</div>';
 
-      this.innerHTML = \`
+      this.innerHTML = `
         <section class="da-card" aria-label="عملية قسمة مطوّلة">
           <header class="da-header">
             <div>
               <span class="da-kicker">Mersel Math · Mathematical Artifact</span>
-              <h3>\${title}</h3>
+              <h3>${title}</h3>
             </div>
-            <div class="da-top-expression">\${aText} ÷ \${bText}</div>
+            <div class="da-top-expression">${aText} ÷ ${bText}</div>
           </header>
 
           <div class="da-legend" aria-label="معاني الأعداد">
-            <span class="da-key da-blue">المقسوم <b>\${aText}</b></span>
-            <span class="da-key da-purple">المقسوم عليه <b>\${bText}</b></span>
-            <span class="da-key da-green">الحاصل <b>\${quotientDisplay}</b></span>
-            <span class="da-key da-gold">\${precision ? "الباقي بعد المنازل" : "الباقي"} <b>\${precision ? roundRemainder.toString() : r.toString()}</b></span>
+            <span class="da-key da-blue">المقسوم <b>${aText}</b></span>
+            <span class="da-key da-purple">المقسوم عليه <b>${bText}</b></span>
+            <span class="da-key da-green">الحاصل <b>${quotientDisplay}</b></span>
+            <span class="da-key da-gold">${precision ? "الباقي بعد المنازل" : "الباقي"} <b>${precision ? roundRemainder.toString() : r.toString()}</b></span>
           </div>
 
           <div class="da-viewport" tabindex="0" aria-label="منطقة العملية الحسابية؛ اسحب أفقياً إذا كان العدد طويلاً">
             <div class="da-operation">
               <div class="da-work">
                 <div class="da-work-label">خطوات الطرح · من اليسار إلى اليمين</div>
-                <div class="da-work-grid" style="--cols:\${columns}">
-                  \${workRows.join("")}
+                <div class="da-work-grid" style="--cols:${columns}">
+                  ${workRows.join("")}
                 </div>
               </div>
               <div class="da-wall" aria-hidden="true"></div>
               <div class="da-answer-house">
                 <div class="da-answer-part">
                   <span class="da-answer-label">القاسم</span>
-                  <strong class="da-divisor">\${bText}</strong>
+                  <strong class="da-divisor">${bText}</strong>
                 </div>
                 <div class="da-house-rule"></div>
                 <div class="da-answer-part">
                   <span class="da-answer-label">الحاصل</span>
-                  <strong class="da-quotient">\${quotientDisplay}</strong>
+                  <strong class="da-quotient">${quotientDisplay}</strong>
                 </div>
               </div>
             </div>
@@ -251,44 +251,44 @@
 
           <div class="da-result">
             <span class="da-result-label">النتيجة</span>
-            <strong class="da-result-equation">\${aText} ÷ \${bText} = \${quotientDisplay}</strong>
-            \${precision
+            <strong class="da-result-equation">${aText} ÷ ${bText} = ${quotientDisplay}</strong>
+            ${precision
               ? '<span class="da-remainder-label">الباقي الحسابي بعد هذه المنازل: ' + roundRemainder.toString() + '</span>'
               : '<span class="da-remainder-label">والباقي ' + r.toString() + '</span>'}
-            \${resultLabel}
+            ${resultLabel}
           </div>
 
-          \${decimalHTML}
+          ${decimalHTML}
 
           <div class="da-identity">
-            <span class="da-identity-label">\${precision ? "التحقق بعد توسيع المنازل العشرية" : "التحقق من القسمة الإقليدية"}</span>
-            <strong>\${equation}</strong>
-            <small>\${precision
+            <span class="da-identity-label">${precision ? "التحقق بعد توسيع المنازل العشرية" : "التحقق من القسمة الإقليدية"}</span>
+            <strong>${equation}</strong>
+            <small>${precision
               ? "ضربنا المقسوم في 10^" + precision + " حتى تبقى المساواة دقيقة قبل أي تقريب."
               : "المقسوم = (المقسوم عليه × الحاصل) + الباقي."}</small>
           </div>
 
-          \${multiplesHTML}
-        </section>\`;
+          ${multiplesHTML}
+        </section>`;
     }
 
     renderDecimalSteps(result, roundingNote, quotientPlain, quotientDisplay) {
-      const rows = result.decimalSteps.map(step => \`
+      const rows = result.decimalSteps.map(step => `
         <div class="da-decimal-row">
-          <span class="da-decimal-place">المنزلة \${step.place}</span>
-          <strong>\${step.before} × 10 = \${step.current}</strong>
-          <span>\${result.divisor} × \${step.quotientDigit} = \${step.product}</span>
-          <span class="da-decimal-rem">الباقي: \${step.remainder}</span>
-        </div>\`).join("");
-      return \`
+          <span class="da-decimal-place">المنزلة ${step.place}</span>
+          <strong>${step.before} × 10 = ${step.current}</strong>
+          <span>${result.divisor} × ${step.quotientDigit} = ${step.product}</span>
+          <span class="da-decimal-rem">الباقي: ${step.remainder}</span>
+        </div>`).join("");
+      return `
         <div class="da-decimal-panel">
           <div class="da-panel-title">نكمل القسمة بعد الفاصلة</div>
           <p>عندما ينتهي العدد ونريد منازل عشرية، نضرب الباقي في 10 في كل خطوة، ثم نقسم مرة أخرى.</p>
-          <div class="da-decimal-steps">\${rows}</div>
-          \${roundingNote ? '<div class="da-rounding-note">' + roundingNote + '<br>قبل التقريب: ' + quotientPlain + '.</div>' : ""}
-          \${roundingNote && quotientPlain !== quotientDisplay
+          <div class="da-decimal-steps">${rows}</div>
+          ${roundingNote ? '<div class="da-rounding-note">' + roundingNote + '<br>قبل التقريب: ' + quotientPlain + '.</div>' : ""}
+          ${roundingNote && quotientPlain !== quotientDisplay
             ? '<div class="da-rounded-result">بعد التقريب: <b>' + quotientDisplay + '</b></div>' : ""}
-        </div>\`;
+        </div>`;
     }
 
     renderMultiples(divisor) {
@@ -297,11 +297,11 @@
         items.push('<span class="da-multiple"><small>' + divisor + ' × ' + i + '</small><b>' +
           (divisor * BigInt(i)).toString() + '</b></span>');
       }
-      return \`
+      return `
         <div class="da-multiples">
           <div class="da-panel-title">جدول مضاعفات المقسوم عليه</div>
-          <div class="da-multiples-row">\${items.join("")}</div>
-        </div>\`;
+          <div class="da-multiples-row">${items.join("")}</div>
+        </div>`;
     }
   }
 
