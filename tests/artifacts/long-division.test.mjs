@@ -4,6 +4,8 @@ globalThis.HTMLElement = class {
   constructor() { this.attributes = {}; this.innerHTML = ""; this.isConnected = true; }
   getAttribute(name) { return Object.hasOwn(this.attributes, name) ? this.attributes[name] : null; }
   hasAttribute(name) { return Object.hasOwn(this.attributes, name); }
+  addEventListener(type, handler) { this.listeners ??= {}; this.listeners[type] = handler; }
+  querySelector() { return null; }
 };
 const registry = new Map();
 globalThis.customElements = {
@@ -30,6 +32,14 @@ function rowTexts(html, className) {
 const basic = render({ dividend: "578", divisor: "5", "show-multiples": "" });
 assert.match(basic, /578 = \(5 × 115\) \+ 3/);
 assert.match(basic, /115/);
+assert.match(basic, /شرح القسمة خطوة بخطوة/);
+assert.match(basic, /data-guide-action="next"/);
+const guided = new DivisionArtifact();
+guided.attributes = { dividend: "578", divisor: "5" };
+guided.connectedCallback();
+const nextButton = { getAttribute: () => "next" };
+guided.listeners.click({ target: { closest: () => nextButton } });
+assert.match(guided.innerHTML, /الخطوة 2 من/);
 assert.deepEqual(rowTexts(basic, "da-remainder"), ["003"]);
 assert.match(basic, /5 × 10/);
 
