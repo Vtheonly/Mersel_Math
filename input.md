@@ -1,75 +1,718 @@
-## 1. Codebase Inspection: Where the Inconsistencies Originate
+Below is the complete, **in-place, multi-file redesign** of **Mersel Math** — keeping the existing Vite + React landing hub, unified CSS design system, reusable `<division-artifact>` web component, long-division reference, and interactive division lesson intact while transforming the entire project into a **mobile-first, general-purpose mathematics PWA**.
 
-After inspecting all 16 files in `Mersel_Math` alongside your screenshots, here are the **five root causes** behind the visual and architectural fragmentation:
+### Summary of Architectural & Visual Improvements
 
-1. **Three Separate Visual Systems Instead of One Design System**
-   - **Landing / Hub (`src/styles.css` + `src/main.tsx`):** Uses `#f7f5ef`, sharp `1px` borders (`#e8e5dc`), flat rectangular buttons without bottom elevation, muted olive colors (`#244b3e`, `#d8a75d`), and only `IBM Plex Sans Arabic`.
-   - **Division Lesson (`public/lessons/division/assets/lesson.css`):** Uses `#f9f6ee` with a subtle dot-grid background, `2px` borders, `20px–24px` rounded cards with tactile `0 5px 0` shadows, `Fredoka` + `IBM Plex Sans Arabic` + `Roboto Mono`, and semantic mathematical color-coding (Blue = Dividend, Purple = Divisor, Green = Quotient, Amber = Remainder).
-   - **Long-Division Artifact (`public/artifact/long-division/assets/long-division.css` + `reference.css`):** Uses `#f4f3ed`, sharp `17px` cards, tiny `9px–10px` labels and buttons (`.da-guide-controls button` is `10px`), and redefines its own separate `--da-*` CSS variables instead of sharing tokens with the rest of the platform.
+1. **General-Purpose Math Platform Identity (not division-only)**
+   - Redesigned `src/App.tsx` and the new `src/components/*` + `src/data/curriculum.ts` so the landing page presents **4 balanced math worlds** (**الحساب**, **الأعداد والكسور**, **الجبر والأنماط**, **الهندسة والقياس**) plus shared **interactive labs**, a **daily progress & streak card**, **horizontal swipeable topic filter chips**, and a **live search bar**.
+   - Division (`مفتاح القسمة`) and Long Division (`القسمة المطوّلة`) sit cleanly inside **Arithmetic** as active flagship modules instead of dominating the header, hero, or legend.
+   - Replaced the division-only hero formula (`15 ÷ 3 = 5`) with a product landing hero featuring a **soft mint/lavender curved backdrop**, **crisp typography**, **a realistic mobile app preview** showing all 4 math worlds, and **floating stat chips** on wider screens.
 
-2. **Broken & Inconsistent Division Symbols (Shown in Your Screenshots)**
-   - `src/main.tsx` uses `⟌` (`U+27CC`, Long Division bracket) inside `.module-symbol`. In RTL fonts (`IBM Plex Sans Arabic`), `⟌` mirrors/curves into a shape that looks like the digit **`7`** (visible in both screenshots).
-   - `public/lessons/division/index.html` and `public/artifact/long-division/` mix raw Unicode `÷` with `Arial`, custom canvas drawing in `lesson.js`, and missing SVG files (`/assets/brand-mark.svg` and `/icon.svg` are referenced in HTML/manifest but absent from `public/`).
+2. **Mobile-First Layouts, Safe Areas & Zero Overflow**
+   - Switched `html, body` from `overflow-x: hidden` to **`overflow-x: clip`** so `position: sticky` headers stay reliable across mobile Safari/Chrome.
+   - Rebuilt `mersel-ui.css`, `src/styles.css`, `artifact-core.css`, `long-division.css`, and `lesson.css` mobile-first (`320px+` base, enhanced via `min-width` breakpoints at `640px`, `900px`, `1080px`) with `min-width: 0` / `minmax(0, 1fr)` grid safety.
+   - Made the sticky top bar compact on phones (icon-only install/action buttons below `640px` so nothing spills horizontally at `320px–390px`).
+   - Raised interactive controls (step dots, mode buttons, filter chips, stepper `+/−`, keypad keys, preset pills) to **≥ `44px`** touch targets with `env(safe-area-inset-*)` padding.
+   - Unified the **native-app-style Bottom Tab Bar** (`.mm-bottom-nav`) across `/`, `/lessons/division/`, and `/artifact/long-division/`.
 
-3. **Numeral & Content Fragmentation**
-   - `src/main.tsx` converts numbers to Eastern Arabic digits (`٥٤ ÷ ٦ = ٩`) via `arabic(n)` and duplicates a second, out-of-sync division mini-app inside React, whereas `/lessons/division/` and `/artifact/long-division/` standardize on Western digits (`0–9`).
+3. **Unified PWA Infrastructure & Shared Progress Store**
+   - Consolidated PWA metadata into **one canonical `public/manifest.json`** (`id: "/"`, `scope: "/"`, `start_url: "/"`, `display: "standalone"`, separate `any` / `maskable` icon entries, and platform shortcuts).
+   - Removed the conflicting Blob manifest inside `lesson.js` that trapped installs on `/lessons/division/`.
+   - Added **`public/pwa/mersel-pwa.js`** so static HTML pages (`/lessons/division/` and `/artifact/long-division/`) share SW registration, install prompt handling, the bottom-sheet install modal, runtime PNG `apple-touch-icon` synthesis (zero 404s, zero duplicate manifests), and offline status detection.
+   - Upgraded **`public/sw.js` (`mersel-math-v5`)** to resiliently pre-cache **all core HTML routes and assets** via `Promise.allSettled`, serve cached routes offline with an Arabic fallback, and keep stale-while-revalidate speed for static assets.
+   - Unified `localStorage` into `mersel_math_progress_v1` (auto-migrating existing `mersel_div_stars` and `mersel_div_doneLessons`) so stars, streak days, completed lessons, and "continue learning" sync seamlessly between the division lesson and the main landing page.
 
-4. **Static Division Grid in `<division-artifact>`**
-   - In `public/artifact/long-division/assets/long-division.js`, `render()` draws the **entire finished long-division grid** immediately, including all subtraction steps and the complete quotient. Clicking **"الخطوة التالية"** only changes the text inside `.da-guide`—it never reveals the steps progressively, never highlights the active digits inside `.da-work-grid`, never highlights the active quotient digit or multiple, and skips decimal extension steps.
+4. **Real Codebase Bugs Fixed in Place**
+   - Fixed unstyled quiz buttons in `lesson.js` (`btn primary` / `btn primary small` → `mm-btn mm-btn-primary` / `mm-btn-sm`).
+   - Fixed literal `"ready."` placeholder wording in `long-division.js`.
+   - Removed redundant `buildSteps()` call inside `DivisionArtifact.renderExtras()` and reset `activeStep` cleanly when problem attributes change.
+   - Added missing keyframes/utility classes referenced by `lesson.js` (`fadeIn`, `.pop`, `.bounce`, `.shake-it`, `.pulse-next`).
+   - Cleaned up redundant `curEx = EXAMPLES[2]` dead assignment in `lesson.js`.
+   - Restored missing `public/assets/brand-mark.svg` with a general-purpose math grid mark.
 
-5. **Monolithic Artifact Coupling**
-   - `DivisionArtifact` mixes mathematical calculation, step-controller logic, HTML templates, and styles inside a single custom element, making it impossible to reuse the step engine, controls, spotlight cues, or layout shell for future lessons (multiplication, fractions, algebra, geometry).
+5. **File Organization**
+   - **Modified (14):** `index.html`, `public/manifest.json`, `public/sw.js`, `public/design-system/mersel-ui.css`, `public/artifact/core/artifact-core.css`, `public/artifact/core/artifact-core.js`, `public/artifact/long-division/assets/long-division.css`, `public/artifact/long-division/assets/long-division.js`, `public/artifact/long-division/index.html`, `public/lessons/division/index.html`, `public/lessons/division/assets/lesson.css`, `public/lessons/division/assets/lesson.js`, `src/main.tsx`, `src/styles.css`.
+   - **Created (13):** `public/assets/brand-mark.svg`, `public/pwa/mersel-pwa.js`, `src/types/platform.ts`, `src/data/curriculum.ts`, `src/hooks/usePwaInstall.ts`, `src/hooks/usePlatformProgress.ts`, `src/components/Icons.tsx`, `src/components/AppShell.tsx`, `src/components/InstallModal.tsx`, `src/components/PlatformHero.tsx`, `src/components/ProgressPanel.tsx`, `src/components/ModuleExplorer.tsx`, `src/App.tsx`.
+   - **Untouched:** `public/artifact/long-division/assets/division-math.js`, `tsconfig.json`, `vite.config.ts`.
+   - **Safe to delete:** `public/artifact/long-division/assets/reference.css` (unused legacy stylesheet).
 
 ---
 
-## 2. Consolidated Architecture Overview
+### 1. Root Entry & PWA Core
 
-To turn **Mersel Math** into one cohesive, extensible platform without breaking any existing features (`npm run build`, `.github/workflows/build.yml`, PWA offline support, lesson game, lab, quiz, or step theater):
+#### `index.html` _(modified)_
 
-- **`/public/design-system/mersel-ui.css`** — Single source of truth for colors, semantic math role tokens (`--mm-div`, `--mm-dvs`, `--mm-quo`, `--mm-rem`, `--mm-over`), typography (`IBM Plex Sans Arabic`, `Fredoka`, `Roboto Mono`), dot-grid canvas, unified `.mm-topbar`, tactile buttons (`.mm-btn`), `.mm-card`, `.mm-pill`, and responsive breakpoints—imported by the Vite Hub, Lessons, and Artifacts.
-- **`/public/assets/brand-mark.svg` & `/public/icon.svg`** — Unified crisp SVG division emblem (used as main logo, favicon, PWA icon, and symbol identity). All `⟌` and raw-font hacks are replaced by dedicated geometric SVGs (`÷` mark + clean long-division house SVG).
-- **`/public/artifact/core/` (`artifact-core.css` + `artifact-core.js`)** — Lesson-agnostic **`MerselArtifactBase`** Web Component class handling:
-  - Unified header, semantic color legend, manual step controls (`السابق`, `إعادة الحركة`, `التالي`), clickable step progress bar, `"👀 انظر هنا"` spotlight banner, and strict **user-controlled** animations (nothing advances automatically).
-  - Clean separation of `computeModel()`, `buildSteps()`, `renderStage()`, and `renderFooter()`, so any future math topic can create a new artifact in ~30 lines.
-- **`/public/artifact/long-division/`** — Separated into pure math (`division-math.js`, tested by `tests/artifacts/long-division.test.mjs`) and visual renderer (`long-division.js` extending `MerselArtifactBase`). Every click of **التالي** progressively reveals and spotlights the active digits in the written grid, quotient digit, multiplication/subtraction pair, brought-down digit, decimal steps, and multiples table.
-- **Unified Hub (`src/main.tsx`, `src/styles.css`, `index.html`) & Lesson (`/lessons/division/`)** — Consistent Western numerals (`0–9`), balanced approachable tone (clean educational voice rather than overly childish wording), and shared UI components.
+```html
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1f5a45" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Mersel Math" />
+    <meta
+      name="description"
+      content="Mersel Math — تطبيق ويب تقدّمي (PWA) لتعلّم الرياضيات بكل فروعها عبر الخطوات المرئية والمختبرات التفاعلية، ويعمل على الهاتف والحاسوب وحتى بدون إنترنت."
+    />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/design-system/mersel-ui.css" />
+    <title>Mersel Math — تعلّم الرياضيات بالفهم والرؤية</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+```
 
----
+#### `public/assets/brand-mark.svg` _(new — general-purpose math grid mark)_
 
-## 3. Complete Updated & New Files
-
-### A. Unified Brand Icons
-
-#### File: `public/assets/brand-mark.svg` _(and save an identical copy at `public/icon.svg`)_
-
-```xml
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Mersel Math">
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
   <defs>
-    <linearGradient id="mm-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#2a825f"/>
-      <stop offset="100%" stop-color="#194b38"/>
+    <linearGradient id="mmBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a9166" />
+      <stop offset="100%" stop-color="#174936" />
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#mm-bg)"/>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="none" stroke="#133a2b" stroke-width="2.5"/>
-  <!-- Top dot -->
-  <circle cx="32" cy="18.5" r="5.5" fill="#f4b93b"/>
-  <!-- Crisp horizontal division bar -->
-  <rect x="13" y="28.2" width="38" height="7.6" rx="3.8" fill="#ffffff"/>
-  <!-- Bottom dot -->
-  <circle cx="32" cy="45.5" r="5.5" fill="#f4b93b"/>
+  <rect width="192" height="192" rx="46" fill="url(#mmBg)" />
+  <rect x="20" y="20" width="152" height="152" rx="34" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="4" />
+
+  <!-- Top-left: + (Arithmetic) -->
+  <rect x="38" y="38" width="52" height="52" rx="16" fill="#f4b93b" />
+  <path d="M64 52v24M52 64h24" stroke="#3f2704" stroke-width="8" stroke-linecap="round" />
+
+  <!-- Top-right: − / wave (Algebra / Numbers) -->
+  <rect x="102" y="38" width="52" height="52" rx="16" fill="#ffffff" fill-opacity="0.96" />
+  <path d="M115 72c6-16 14-16 20 0s8-8 10-18" fill="none" stroke="#1f5a45" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Bottom-left: Geometry triangle -->
+  <rect x="38" y="102" width="52" height="52" rx="16" fill="#ffffff" fill-opacity="0.96" />
+  <polygon points="64,114 48,142 80,142" fill="none" stroke="#d9583b" stroke-width="6.5" stroke-linejoin="round" />
+
+  <!-- Bottom-right: Fraction / Division balance -->
+  <rect x="102" y="102" width="52" height="52" rx="16" fill="#a8e8cb" />
+  <circle cx="128" cy="116" r="5" fill="#174936" />
+  <rect x="113" y="125" width="30" height="6" rx="3" fill="#174936" />
+  <circle cx="128" cy="140" r="5" fill="#174936" />
 </svg>
+```
+
+#### `public/manifest.json` _(modified — single canonical app-wide manifest)_
+
+```json
+{
+  "id": "/",
+  "name": "Mersel Math — منصّة تعلّم الرياضيات بالفهم",
+  "short_name": "Mersel Math",
+  "description": "تطبيق ويب تقدّمي لتعلّم الحساب والكسور والجبر والهندسة عبر الخطوات المرئية والمختبرات التفاعلية.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#f9f6ee",
+  "theme_color": "#1f5a45",
+  "categories": ["education", "kids"],
+  "icons": [
+    {
+      "src": "/assets/brand-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/brand-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "استكشف المواضيع",
+      "short_name": "المواضيع",
+      "url": "/#topics",
+      "icons": [
+        {
+          "src": "/assets/brand-mark.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "مفتاح القسمة",
+      "short_name": "درس القسمة",
+      "url": "/lessons/division/",
+      "icons": [
+        {
+          "src": "/assets/brand-mark.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "مرجع القسمة المطوّلة",
+      "short_name": "المرجع",
+      "url": "/artifact/long-division/",
+      "icons": [
+        {
+          "src": "/assets/brand-mark.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
+}
+```
+
+> **iOS/Legacy Android note:** `public/pwa/mersel-pwa.js` (and `src/hooks/usePwaInstall.ts`) automatically renders a crisp 192×192 PNG `<link rel="apple-touch-icon">` at runtime from the math-grid mark without creating a conflicting second manifest. If you later add static raster files (`/icons/icon-192.png` and `/icons/icon-512.png`), append them directly to `"icons"` here.
+
+#### `public/sw.js` _(modified — v5 resilient precaching of all routes + assets)_
+
+```javascript
+const CACHE = "mersel-math-v5";
+
+const CORE_ASSETS = [
+  "/",
+  "/index.html",
+  "/manifest.json",
+  "/assets/brand-mark.svg",
+  "/design-system/mersel-ui.css",
+  "/pwa/mersel-pwa.js",
+  "/artifact/core/artifact-core.css",
+  "/artifact/core/artifact-core.js",
+  "/artifact/long-division/",
+  "/artifact/long-division/index.html",
+  "/artifact/long-division/assets/division-math.js",
+  "/artifact/long-division/assets/long-division.css",
+  "/artifact/long-division/assets/long-division.js",
+  "/lessons/division/",
+  "/lessons/division/index.html",
+  "/lessons/division/assets/lesson.css",
+  "/lessons/division/assets/lesson.js",
+];
+
+function offlineFallbackResponse() {
+  const html = `<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Mersel Math — غير متصل</title>
+    <style>
+      body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f9f6ee;color:#1b3228;font-family:system-ui,-apple-system,sans-serif;text-align:center}
+      .box{max-width:380px;background:#fff;border:2px solid #e3dcc9;border-radius:24px;padding:26px;box-shadow:0 6px 0 #e6dec9}
+      h1{font-size:20px;color:#1f5a45;margin:10px 0 8px}
+      p{font-size:14px;line-height:1.7;color:#41574c;margin:0 0 18px}
+      a,button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 20px;border-radius:14px;background:#1f5a45;color:#fff;font-weight:700;border:0;text-decoration:none;cursor:pointer;font-size:14px}
+    </style>
+  </head>
+  <body>
+    <main class="box">
+      <div style="font-size:38px">📡</div>
+      <h1>أنت غير متصل بالإنترنت حالياً</h1>
+      <p>يمكنك إعادة المحاولة عند عودة الشبكة، أو العودة إلى الصفحة الرئيسية المخزّنة محلياً.</p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button type="button" onclick="location.reload()">إعادة المحاولة</button>
+        <a href="/" style="background:#e4f4ec;color:#1f5a45">الرئيسية</a>
+      </div>
+    </main>
+  </body>
+</html>`;
+  return new Response(html, {
+    status: 503,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) =>
+        Promise.allSettled(
+          CORE_ASSETS.map((url) =>
+            cache.add(new Request(url, { cache: "reload" })),
+          ),
+        ),
+      )
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Navigation requests: network-first, falling back to cached route or "/"
+  if (request.mode === "navigate") {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE);
+        try {
+          const response = await fetch(
+            new Request(request, { cache: "no-store" }),
+          );
+          if (response.ok) {
+            await cache.put(request, response.clone());
+          }
+          return response;
+        } catch {
+          const normalized = url.pathname.endsWith("/")
+            ? url.pathname
+            : `${url.pathname}/`;
+          return (
+            (await cache.match(request)) ||
+            (await cache.match(url.pathname)) ||
+            (await cache.match(normalized)) ||
+            (await cache.match(`${normalized}index.html`)) ||
+            (await cache.match("/")) ||
+            offlineFallbackResponse()
+          );
+        }
+      })(),
+    );
+    return;
+  }
+
+  // Same-origin static assets: stale-while-revalidate
+  const cacheable =
+    ["script", "style", "image", "font", "manifest"].includes(
+      request.destination,
+    ) ||
+    url.pathname.startsWith("/artifact/") ||
+    url.pathname.startsWith("/design-system/") ||
+    url.pathname.startsWith("/lessons/") ||
+    url.pathname.startsWith("/pwa/") ||
+    url.pathname.startsWith("/assets/") ||
+    url.pathname === "/manifest.json";
+
+  if (!cacheable) return;
+
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      const cached = await cache.match(request);
+
+      const networkPromise = fetch(request)
+        .then((response) => {
+          const type = response.headers.get("content-type") || "";
+          if (response.ok && !type.includes("text/html")) {
+            cache.put(request, response.clone()).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() => null);
+
+      if (cached) {
+        event.waitUntil(networkPromise);
+        return cached;
+      }
+
+      const fresh = await networkPromise;
+      return fresh || Response.error();
+    })(),
+  );
+});
+```
+
+#### `public/pwa/mersel-pwa.js` _(new — shared PWA & progress helper for static pages)_
+
+```javascript
+(() => {
+  "use strict";
+
+  const PROGRESS_KEY = "mersel_math_progress_v1";
+  const DEFAULT_PROGRESS = {
+    stars: 0,
+    completedLessons: [],
+    streakDays: 0,
+    lastActiveDate: null,
+    todayCompleted: 0,
+    dailyGoal: 3,
+    recentModuleId: null,
+  };
+
+  function todayISO() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function daysBetween(isoA, isoB) {
+    if (!isoA || !isoB) return Infinity;
+    const a = new Date(`${isoA}T00:00:00`).getTime();
+    const b = new Date(`${isoB}T00:00:00`).getTime();
+    return Math.round(Math.abs(b - a) / 86400000);
+  }
+
+  function safeReadJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch {
+      return fallback;
+    }
+  }
+
+  function safeWriteJSON(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch {}
+  }
+
+  function loadProgress() {
+    const saved = safeReadJSON(PROGRESS_KEY, null);
+    if (saved && typeof saved === "object") {
+      const merged = {
+        ...DEFAULT_PROGRESS,
+        ...saved,
+        completedLessons: Array.isArray(saved.completedLessons)
+          ? saved.completedLessons
+          : [],
+      };
+      if (
+        merged.lastActiveDate &&
+        daysBetween(merged.lastActiveDate, todayISO()) > 0
+      ) {
+        merged.todayCompleted = 0;
+        if (daysBetween(merged.lastActiveDate, todayISO()) > 1) {
+          merged.streakDays = 0;
+        }
+      }
+      return merged;
+    }
+
+    // One-time migration from original division lesson keys
+    const legacyStars = Number(safeReadJSON("mersel_div_stars", 0)) || 0;
+    const legacyDone = safeReadJSON("mersel_div_doneLessons", []);
+    const migrated = {
+      ...DEFAULT_PROGRESS,
+      stars: legacyStars,
+      completedLessons: Array.isArray(legacyDone)
+        ? legacyDone.map((id) =>
+            String(id).includes(":") ? String(id) : `division:${id}`,
+          )
+        : [],
+      streakDays: legacyStars > 0 ? 1 : 0,
+      lastActiveDate: legacyStars > 0 ? todayISO() : null,
+      recentModuleId: legacyStars > 0 ? "division-lesson" : null,
+    };
+    safeWriteJSON(PROGRESS_KEY, migrated);
+    return migrated;
+  }
+
+  function touchActivity(state, moduleId) {
+    const today = todayISO();
+    if (state.lastActiveDate !== today) {
+      const diff = daysBetween(state.lastActiveDate, today);
+      state.streakDays = diff === 1 ? state.streakDays + 1 : 1;
+      state.todayCompleted = 0;
+      state.lastActiveDate = today;
+    }
+    if (moduleId) state.recentModuleId = moduleId;
+    return state;
+  }
+
+  const MerselProgress = {
+    get() {
+      return loadProgress();
+    },
+    addStars(n = 1, moduleId = null) {
+      const state = touchActivity(loadProgress(), moduleId);
+      state.stars = Math.max(0, state.stars + n);
+      safeWriteJSON(PROGRESS_KEY, state);
+      window.dispatchEvent(
+        new CustomEvent("mersel:progress", { detail: state }),
+      );
+      return state;
+    },
+    markLessonComplete(topic, lessonId, moduleId = null) {
+      const key = `${topic}:${lessonId}`;
+      const state = touchActivity(loadProgress(), moduleId);
+      const isNew = !state.completedLessons.includes(key);
+      if (isNew) {
+        state.completedLessons.push(key);
+        state.todayCompleted += 1;
+        state.stars += 1;
+      }
+      safeWriteJSON(PROGRESS_KEY, state);
+      window.dispatchEvent(
+        new CustomEvent("mersel:progress", { detail: state }),
+      );
+      return { state, isNew };
+    },
+    hasCompleted(topic, lessonId) {
+      return loadProgress().completedLessons.includes(`${topic}:${lessonId}`);
+    },
+    getTopicLessons(topic) {
+      const prefix = `${topic}:`;
+      return loadProgress()
+        .completedLessons.filter((k) => k.startsWith(prefix))
+        .map((k) => k.slice(prefix.length));
+    },
+    setRecentModule(moduleId) {
+      const state = loadProgress();
+      state.recentModuleId = moduleId;
+      safeWriteJSON(PROGRESS_KEY, state);
+    },
+  };
+
+  /* -------------------- Apple Touch Icon Synthesis -------------------- */
+  function ensureAppleTouchIcon() {
+    if (document.querySelector('link[rel="apple-touch-icon"]')) return;
+    try {
+      const size = 192;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      if (!ctx) return;
+
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, "#2a9166");
+      grad.addColorStop(1, "#174936");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      const drawBox = (x, y, fill) => {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, 54, 54, 15);
+        else ctx.rect(x, y, 54, 54);
+        ctx.fill();
+      };
+      drawBox(36, 36, "#f4b93b");
+      drawBox(102, 36, "rgba(255,255,255,0.96)");
+      drawBox(36, 102, "rgba(255,255,255,0.96)");
+      drawBox(102, 102, "#a8e8cb");
+
+      ctx.strokeStyle = "#3f2704";
+      ctx.lineWidth = 8;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(63, 50);
+      ctx.lineTo(63, 76);
+      ctx.moveTo(50, 63);
+      ctx.lineTo(76, 63);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#d9583b";
+      ctx.lineWidth = 6;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(63, 114);
+      ctx.lineTo(48, 141);
+      ctx.lineTo(78, 141);
+      ctx.closePath();
+      ctx.stroke();
+
+      ctx.fillStyle = "#174936";
+      ctx.beginPath();
+      ctx.arc(129, 117, 5, 0, Math.PI * 2);
+      ctx.arc(129, 141, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(114, 126, 30, 6);
+
+      ctx.strokeStyle = "#1f5a45";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(116, 71);
+      ctx.bezierCurveTo(123, 54, 130, 54, 136, 69);
+      ctx.bezierCurveTo(141, 78, 144, 67, 145, 55);
+      ctx.stroke();
+
+      const link = document.createElement("link");
+      link.rel = "apple-touch-icon";
+      link.href = c.toDataURL("image/png");
+      document.head.appendChild(link);
+    } catch {}
+  }
+
+  /* -------------------- Shared Service Worker & Install UX -------------------- */
+  let deferredInstall = null;
+
+  function isStandalone() {
+    return (
+      window.matchMedia?.("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function registerSW() {
+    if (!("serviceWorker" in navigator)) return;
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register("/sw.js", { updateViaCache: "none" })
+        .then((reg) => reg.update())
+        .catch(() => {});
+    });
+  }
+
+  function ensureInstallModal() {
+    let modal = document.getElementById("installModal");
+    if (modal) return modal;
+
+    modal = document.createElement("div");
+    modal.id = "installModal";
+    modal.className = "mm-modal-backdrop";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-labelledby", "mmInstallTitle");
+    modal.innerHTML = `
+      <div class="mm-modal-sheet" dir="rtl">
+        <div class="mm-modal-handle" aria-hidden="true"></div>
+        <div class="mm-modal-icon" aria-hidden="true">📲</div>
+        <h3 id="mmInstallTitle">ثبّت Mersel Math كتطبيق</h3>
+        <p>افتح المنصّة مباشرة من الشاشة الرئيسية بملء الشاشة، وتعلّم حتى بدون اتصال بالإنترنت.</p>
+        <div class="mm-modal-steps">
+          <div><strong>على iPhone / iPad (Safari):</strong> اضغط زر المشاركة <strong>⬆</strong> ثم اختر <strong>«إضافة إلى الشاشة الرئيسية»</strong>.</div>
+          <div><strong>على Android (Chrome):</strong> افتح القائمة <strong>⋮</strong> ثم اضغط <strong>«تثبيت التطبيق»</strong>.</div>
+        </div>
+        <button type="button" class="mm-btn mm-btn-primary" id="closeInstallModal" style="width:100%">حسناً، فهمت</button>
+      </div>`;
+    document.body.appendChild(modal);
+    return modal;
+  }
+
+  function openInstallPrompt() {
+    if (deferredInstall) {
+      deferredInstall.prompt();
+      deferredInstall.userChoice
+        .catch(() => {})
+        .finally(() => {
+          deferredInstall = null;
+          syncInstallButtons();
+        });
+      return;
+    }
+    const modal = ensureInstallModal();
+    modal.classList.add("open");
+  }
+
+  function closeInstallModal() {
+    const modal = document.getElementById("installModal");
+    if (modal) modal.classList.remove("open");
+  }
+
+  function syncInstallButtons() {
+    const installed = isStandalone();
+    document
+      .querySelectorAll("[data-mm-install], #installBtn")
+      .forEach((btn) => {
+        if (installed) {
+          btn.setAttribute("hidden", "");
+        } else {
+          btn.removeAttribute("hidden");
+        }
+      });
+  }
+
+  function syncOfflineBadges() {
+    const offline = !navigator.onLine;
+    document
+      .querySelectorAll("[data-mm-offline], #offlineBadge")
+      .forEach((el) => {
+        el.classList.toggle("show", offline);
+      });
+  }
+
+  function init() {
+    ensureAppleTouchIcon();
+    registerSW();
+    syncOfflineBadges();
+    syncInstallButtons();
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstall = e;
+      syncInstallButtons();
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstall = null;
+      syncInstallButtons();
+    });
+    window.addEventListener("online", syncOfflineBadges);
+    window.addEventListener("offline", syncOfflineBadges);
+
+    document.addEventListener("click", (e) => {
+      const installTrigger = e.target.closest("[data-mm-install], #installBtn");
+      if (installTrigger) {
+        openInstallPrompt();
+        return;
+      }
+      if (
+        e.target.closest("#closeInstallModal, [data-mm-close-modal]") ||
+        e.target.classList?.contains("mm-modal-backdrop")
+      ) {
+        closeInstallModal();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeInstallModal();
+    });
+  }
+
+  window.MerselProgress = MerselProgress;
+  window.MerselPWA = {
+    openInstallPrompt,
+    closeInstallModal,
+    isStandalone,
+    canPrompt: () => Boolean(deferredInstall),
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
 ```
 
 ---
 
-### B. Unified Design System
+### 2. Unified Mobile-First Design System
 
-#### File: `public/design-system/mersel-ui.css`
+#### `public/design-system/mersel-ui.css` _(modified)_
 
 ```css
 /* ==========================================================================
-   Mersel Math — Unified Design System (Primary Visual Reference: Lesson UI)
+   Mersel Math — Unified Mobile-First Design System (PWA Chrome + Tokens)
+   Base styles target 320px+ phones; progressively enhance via min-width.
    ========================================================================== */
 :root {
   /* Surface & Neutrals */
@@ -79,18 +722,42 @@ To turn **Mersel Math** into one cohesive, extensible platform without breaking 
   --mm-surface-muted: #faf8f2;
   --mm-border: #e3dcc9;
   --mm-border-strong: #cfc6ae;
-  --mm-ink: #1b3228;
-  --mm-ink-soft: #41574c;
-  --mm-muted: #65766c;
+  --mm-ink: #172d24;
+  --mm-ink-soft: #3f554a;
+  --mm-muted: #5f7167;
 
   /* Brand */
   --mm-brand: #1f5a45;
   --mm-brand-bright: #2a9166;
   --mm-brand-dark: #143d2e;
   --mm-brand-soft: #e4f4ec;
-  --mm-brand-border: #b4dec7;
+  --mm-brand-border: #add9c2;
 
-  /* Semantic Mathematical Role Colors */
+  /* Accent & Atmospheric Pastels (Product Hub) */
+  --mm-spot: #eb7214;
+  --mm-spot-soft: #fff2e6;
+  --mm-spot-border: #f7c394;
+  --mm-wave-mint: #e4f4ec;
+  --mm-wave-lavender: #ede8f9;
+
+  /* General-Purpose Math World Colors */
+  --mm-arith: #216ca8;
+  --mm-arith-soft: #e7f2fc;
+  --mm-arith-border: #add4f5;
+
+  --mm-frac: #1d865b;
+  --mm-frac-soft: #e2f5ec;
+  --mm-frac-border: #9adab9;
+
+  --mm-alg: #6d4aa6;
+  --mm-alg-soft: #f1ebfb;
+  --mm-alg-border: #d2bdf3;
+
+  --mm-geom: #d9583b;
+  --mm-geom-soft: #fdebe8;
+  --mm-geom-border: #f2b7a9;
+
+  /* Semantic Arithmetic Role Colors (used inside Division / Artifacts) */
   --mm-div: #216ca8;
   --mm-div-soft: #e7f2fc;
   --mm-div-border: #add4f5;
@@ -119,8 +786,13 @@ To turn **Mersel Math** into one cohesive, extensible platform without breaking 
   --mm-radius-lg: 20px;
   --mm-radius-md: 14px;
   --mm-radius-sm: 10px;
-  --mm-shadow-card: 0 5px 0 #e6dec9, 0 12px 26px rgba(27, 50, 40, 0.06);
+  --mm-shadow-card: 0 5px 0 #e6dec9, 0 12px 26px rgba(23, 45, 36, 0.06);
+  --mm-shadow-soft: 0 16px 40px rgba(23, 45, 36, 0.08);
   --mm-shadow-sm: 0 3px 0 #e4dcc6;
+
+  /* Layout Safe Spaces */
+  --mm-bottom-nav-h: 68px;
+  --mm-touch-min: 44px;
 
   /* Typography */
   --mm-font-ar:
@@ -130,42 +802,55 @@ To turn **Mersel Math** into one cohesive, extensible platform without breaking 
   --mm-font-mono: "Roboto Mono", var(--mm-font-num), ui-monospace, monospace;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
+
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
   margin: 0;
   min-width: 320px;
+  overflow-x: clip; /* Keeps position: sticky working on mobile browsers! */
   font-family: var(--mm-font-ar);
   color: var(--mm-ink);
   background:
-    radial-gradient(#dfd7c2 1.2px, transparent 1.2px) 0 0 / 22px 22px,
+    radial-gradient(#dfd7c2 1.15px, transparent 1.15px) 0 0 / 22px 22px,
     var(--mm-bg);
-  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
+img,
+svg {
+  max-width: 100%;
+}
+
 button,
-input {
+input,
+select {
   font: inherit;
   touch-action: manipulation;
 }
+
 button {
   cursor: pointer;
   border: 0;
   background: none;
   color: inherit;
 }
+
 a:focus-visible,
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: 3px solid var(--mm-gold);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 .num,
@@ -193,7 +878,7 @@ input:focus-visible {
   color: var(--mm-over) !important;
 }
 
-/* Unified Division SVG Symbols */
+/* Unified SVG Symbols */
 .mm-div-svg,
 .mm-bracket-svg {
   display: inline-block;
@@ -201,7 +886,7 @@ input:focus-visible {
   flex-shrink: 0;
 }
 
-/* Unified Header / Topbar */
+/* Unified Sticky Header / Topbar (Compact on 320px+) */
 .mm-topbar {
   position: sticky;
   top: 0;
@@ -210,32 +895,39 @@ input:focus-visible {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 2px solid var(--mm-border);
+  padding-top: env(safe-area-inset-top);
 }
 
 .mm-topbar-in {
-  max-width: 1060px;
-  margin: auto;
-  padding: 10px 18px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 8px max(12px, env(safe-area-inset-right)) 8px
+    max(12px, env(safe-area-inset-left));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
 }
 
 .mm-brand {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 9px;
   text-decoration: none;
   color: var(--mm-ink);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mm-brand-text {
   min-width: 0;
 }
 
 .mm-brand-mark {
-  width: 42px;
-  height: 42px;
-  flex: 0 0 42px;
-  border-radius: 13px;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 12px;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -250,32 +942,64 @@ input:focus-visible {
 .mm-brand b {
   display: block;
   font-family: var(--mm-font-num);
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .mm-brand small {
-  display: block;
+  display: none;
   font-size: 11.5px;
   color: var(--mm-muted);
   font-weight: 600;
   margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mm-top-nav {
+  display: none;
+  align-items: center;
+  gap: 4px;
+}
+.mm-top-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--mm-ink-soft);
+  text-decoration: none;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.mm-top-nav a:hover,
+.mm-top-nav a.active {
+  background: var(--mm-brand-soft);
+  color: var(--mm-brand);
 }
 
 .mm-top-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+  gap: 6px;
+  flex: 0 0 auto;
 }
 
-/* Unified Pills & Tactile Buttons */
+/* Unified Pills & Touch-Friendly Tactile Buttons (>=44px!) */
 .mm-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
-  padding: 6px 13px;
+  min-height: var(--mm-touch-min);
+  min-width: var(--mm-touch-min);
+  padding: 6px 12px;
   border-radius: 999px;
   background: var(--mm-surface);
   border: 2px solid var(--mm-border);
@@ -284,6 +1008,7 @@ input:focus-visible {
   font-weight: 700;
   color: var(--mm-ink);
   text-decoration: none;
+  white-space: nowrap;
   transition:
     transform 0.12s ease,
     box-shadow 0.12s ease,
@@ -319,10 +1044,14 @@ input:focus-visible {
   border-color: #f0cf79;
   box-shadow: 0 3px 0 #e4be63;
   color: #8b5508;
+  padding-inline: 11px;
 }
 .mm-pill-icon {
-  width: 40px;
+  width: var(--mm-touch-min);
   padding: 0;
+}
+.mm-pill-label {
+  display: none;
 }
 
 .mm-btn {
@@ -330,8 +1059,8 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 46px;
-  padding: 9px 18px;
+  min-height: 48px;
+  padding: 10px 18px;
   border-radius: 15px;
   font-weight: 700;
   font-size: 14.5px;
@@ -377,19 +1106,26 @@ input:focus-visible {
   border: 2px solid var(--mm-div-border);
   box-shadow: 0 4px 0 #9ec9ef;
 }
+.mm-btn-dark {
+  background: var(--mm-ink);
+  color: #fff;
+  box-shadow: 0 4px 0 #0b1612;
+}
 .mm-btn-sm {
-  min-height: 38px;
-  padding: 6px 13px;
-  font-size: 13px;
-  border-radius: 12px;
+  min-height: var(--mm-touch-min);
+  padding: 8px 14px;
+  font-size: 13.5px;
+  border-radius: 13px;
 }
 
-/* Unified Cards & Badges */
+/* Unified Cards, Badges & Legends */
 .mm-card {
+  width: 100%;
+  min-width: 0;
   background: var(--mm-surface);
   border: 2px solid var(--mm-border);
-  border-radius: var(--mm-radius-xl);
-  padding: 20px;
+  border-radius: 20px;
+  padding: 16px;
   box-shadow: var(--mm-shadow-card);
 }
 
@@ -404,6 +1140,11 @@ input:focus-visible {
   border: 1.5px solid var(--mm-brand-border);
   padding: 4px 12px;
   border-radius: 999px;
+}
+.mm-badge-warm {
+  color: #9e4502;
+  background: var(--mm-spot-soft);
+  border-color: var(--mm-spot-border);
 }
 
 .mm-legend {
@@ -460,22 +1201,156 @@ input:focus-visible {
   background: var(--mm-rem);
 }
 
+/* Shared Offline Indicator Chip */
+.mm-offline-chip {
+  display: none;
+  margin: 10px auto 0;
+  max-width: fit-content;
+  background: var(--mm-quo-soft);
+  color: #145c3c;
+  border: 1.5px solid var(--mm-quo-border);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.mm-offline-chip.show {
+  display: block;
+}
+
+/* Shared Native-App-Like Bottom Tab Bar (Mobile Only) */
+.mm-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 150;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 2px solid var(--mm-border);
+  padding: 6px max(8px, env(safe-area-inset-right))
+    calc(7px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  box-shadow: 0 -6px 24px rgba(23, 45, 36, 0.06);
+}
+.mm-bnav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 5px 4px;
+  border-radius: 13px;
+  text-decoration: none;
+  color: var(--mm-muted);
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 0;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.mm-bnav-item .ico {
+  font-size: 17px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+.mm-bnav-item.active {
+  background: var(--mm-brand-soft);
+  color: var(--mm-brand);
+}
+
+/* Shared PWA Install Bottom Sheet Modal */
+.mm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(20, 38, 30, 0.5);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+}
+.mm-modal-backdrop.open {
+  display: flex;
+}
+.mm-modal-sheet {
+  background: var(--mm-surface);
+  border-radius: 26px;
+  padding: 14px 20px 22px;
+  width: 100%;
+  max-width: 440px;
+  border: 2px solid var(--mm-border);
+  box-shadow: 0 24px 60px rgba(20, 38, 30, 0.25);
+  text-align: center;
+  animation: mmSheetUp 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.mm-modal-handle {
+  width: 42px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--mm-border-strong);
+  margin: 0 auto 14px;
+}
+.mm-modal-icon {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 8px;
+  border-radius: 18px;
+  background: var(--mm-brand-soft);
+  border: 2px solid var(--mm-brand-border);
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+}
+.mm-modal-sheet h3 {
+  margin: 4px 0 6px;
+  font-size: 19px;
+  color: var(--mm-brand);
+}
+.mm-modal-sheet p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--mm-ink-soft);
+}
+.mm-modal-steps {
+  text-align: right;
+  background: var(--mm-surface-soft);
+  border: 1.5px solid var(--mm-border);
+  border-radius: 16px;
+  padding: 13px 14px;
+  font-size: 13px;
+  line-height: 1.85;
+  margin: 0 0 16px;
+  display: grid;
+  gap: 8px;
+}
+
 /* Unified Footer */
 .mm-footer {
   text-align: center;
-  padding: 24px 16px 96px;
+  padding: 24px 16px
+    calc(var(--mm-bottom-nav-h) + 28px + env(safe-area-inset-bottom));
   color: var(--mm-muted);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   border-top: 2px solid var(--mm-border);
-  margin-top: 38px;
+  margin-top: 40px;
 }
 .mm-footer b {
   font-family: var(--mm-font-num);
   color: var(--mm-brand);
 }
 
-/* Shared Spotlight & Step Animation */
+/* Shared Spotlight & Animations */
 .mm-spotlight {
   border-color: var(--mm-gold) !important;
   animation: mmSpotlightPulse 1.5s ease-in-out infinite;
@@ -505,22 +1380,60 @@ input:focus-visible {
     transform: scale(1);
   }
 }
+@keyframes mmSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
-@media (max-width: 520px) {
+/* Progressive Enhancement: Larger Phones & Tablets */
+@media (min-width: 640px) {
   .mm-topbar-in {
-    padding: 8px 12px;
+    padding: 10px 20px;
+    gap: 12px;
+  }
+  .mm-brand-mark {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+  .mm-brand b {
+    font-size: 17px;
   }
   .mm-brand small {
-    display: none;
+    display: block;
   }
-  .mm-pill {
-    min-height: 38px;
-    padding: 5px 10px;
-    font-size: 12px;
+  .mm-pill-label {
+    display: inline;
   }
   .mm-card {
-    padding: 15px;
-    border-radius: 18px;
+    padding: 20px;
+    border-radius: var(--mm-radius-xl);
+  }
+  .mm-modal-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+  .mm-modal-handle {
+    display: none;
+  }
+}
+
+/* Progressive Enhancement: Desktop */
+@media (min-width: 900px) {
+  .mm-top-nav {
+    display: flex;
+  }
+  .mm-bottom-nav {
+    display: none;
+  }
+  .mm-footer {
+    padding-bottom: 36px;
   }
 }
 
@@ -538,28 +1451,2401 @@ input:focus-visible {
 
 ---
 
-### C. Reusable Educational Artifact Core System (`public/artifact/core/`)
+### 3. General-Purpose React + TypeScript Hub (`src/`)
 
-This decouples step progression, controls, spotlight banners, legends, and layout from any single subject. Future modules (`<multiplication-artifact>`, `<fraction-artifact>`, `<equation-artifact>`) simply extend `window.MerselArtifactBase`.
+#### `src/types/platform.ts` _(new)_
 
-#### File: `public/artifact/core/artifact-core.css`
+```ts
+export type MathDomainId =
+  | "all"
+  | "arithmetic"
+  | "numbers"
+  | "algebra"
+  | "geometry"
+  | "tools";
+
+export interface MathWorld {
+  id: Exclude<MathDomainId, "all" | "tools">;
+  title: string;
+  subtitle: string;
+  description: string;
+  symbol: string;
+  colorVar: string;
+  softVar: string;
+  borderVar: string;
+  moduleCountLabel: string;
+}
+
+export interface LearningModule {
+  id: string;
+  domain: Exclude<MathDomainId, "all">;
+  kind: "lesson" | "reference" | "lab";
+  title: string;
+  domainLabel: string;
+  description: string;
+  symbol:
+    | "division"
+    | "house"
+    | "multiply"
+    | "fractions"
+    | "algebra"
+    | "geometry"
+    | "ratios";
+  status: "available" | "coming-soon";
+  href?: string;
+  badge?: string;
+  estimatedMinutes?: number;
+  searchTerms: string[];
+}
+
+export interface PlatformPrinciple {
+  id: string;
+  icon: "layers" | "touch" | "wifi" | "compass";
+  title: string;
+  desc: string;
+}
+
+export interface PlatformProgress {
+  stars: number;
+  completedLessons: string[];
+  streakDays: number;
+  lastActiveDate: string | null;
+  todayCompleted: number;
+  dailyGoal: number;
+  recentModuleId: string | null;
+}
+
+export interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+}
+```
+
+#### `src/data/curriculum.ts` _(new — balanced multi-topic catalog)_
+
+```ts
+import type {
+  LearningModule,
+  MathDomainId,
+  MathWorld,
+  PlatformPrinciple,
+} from "../types/platform";
+
+export const FILTER_CHIPS: { id: MathDomainId; label: string }[] = [
+  { id: "all", label: "الكل" },
+  { id: "arithmetic", label: "الحساب" },
+  { id: "numbers", label: "الكسور والأعداد" },
+  { id: "algebra", label: "الجبر" },
+  { id: "geometry", label: "الهندسة" },
+  { id: "tools", label: "الأدوات والمراجع" },
+];
+
+export const MATH_WORLDS: MathWorld[] = [
+  {
+    id: "arithmetic",
+    title: "الحساب والعمليات",
+    subtitle: "± × ÷",
+    description:
+      "بناء فهم عميق للجمع والطرح والضرب والقسمة عبر المجموعات والخطوات المرئية.",
+    symbol: "±×÷",
+    colorVar: "var(--mm-arith)",
+    softVar: "var(--mm-arith-soft)",
+    borderVar: "var(--mm-arith-border)",
+    moduleCountLabel: "وحدتان متاحتان الآن",
+  },
+  {
+    id: "numbers",
+    title: "الأعداد والكسور",
+    subtitle: "½ · % · 0.5",
+    description:
+      "تصوّر الكسور المتكافئة والأعداد العشرية والنسب المئوية بطريقة بصرية واضحة.",
+    symbol: "½%",
+    colorVar: "var(--mm-frac)",
+    softVar: "var(--mm-frac-soft)",
+    borderVar: "var(--mm-frac-border)",
+    moduleCountLabel: "قيد التطوير",
+  },
+  {
+    id: "algebra",
+    title: "الجبر والأنماط",
+    subtitle: "x · y · f(x)",
+    description:
+      "فهم المتغيرات والمعادلات والتفكير الجبري باستخدام الميزان والتمثيل البياني.",
+    symbol: "x=",
+    colorVar: "var(--mm-alg)",
+    softVar: "var(--mm-alg-soft)",
+    borderVar: "var(--mm-alg-border)",
+    moduleCountLabel: "قيد التطوير",
+  },
+  {
+    id: "geometry",
+    title: "الهندسة والقياس",
+    subtitle: "△ · ∠ · m²",
+    description:
+      "استكشاف الأشكال والزوايا والمحيط والمساحة عبر أدوات رسم وتجربة تفاعلية.",
+    symbol: "△∠",
+    colorVar: "var(--mm-geom)",
+    softVar: "var(--mm-geom-soft)",
+    borderVar: "var(--mm-geom-border)",
+    moduleCountLabel: "قيد التطوير",
+  },
+];
+
+export const LEARNING_MODULES: LearningModule[] = [
+  {
+    id: "division-lesson",
+    domain: "arithmetic",
+    kind: "lesson",
+    title: "مفتاح القسمة",
+    domainLabel: "الحساب · درس تفاعلي",
+    description:
+      "درس مرئي يشرح معنى القسمة عبر التجميع، خط الأعداد، لعبة عملية، مختبر أعداد، وتحدّي النجوم.",
+    symbol: "division",
+    status: "available",
+    href: "/lessons/division/",
+    badge: "متاح الآن",
+    estimatedMinutes: 12,
+    searchTerms: ["قسمة", "حساب", "مجموعات", "باقي", "division", "arithmetic"],
+  },
+  {
+    id: "long-division-ref",
+    domain: "tools",
+    kind: "reference",
+    title: "مختبر القسمة المطوّلة",
+    domainLabel: "أداة مرجعية · قابلة للتخصيص",
+    description:
+      "نموذج تفاعلي خطوة بخطوة لتتبع القسمة المطوّلة، المضاعفات، المنازل العشرية، والتقريب.",
+    symbol: "house",
+    status: "available",
+    href: "/artifact/long-division/",
+    badge: "أداة تفاعلية",
+    estimatedMinutes: 6,
+    searchTerms: [
+      "مطولة",
+      "مرجع",
+      "عشري",
+      "مضاعفات",
+      "artifact",
+      "reference",
+      "long division",
+    ],
+  },
+  {
+    id: "multiplication-arrays",
+    domain: "arithmetic",
+    kind: "lesson",
+    title: "مفتاح الضرب والمصفوفات",
+    domainLabel: "الحساب · درس تفاعلي",
+    description:
+      "اكتشف علاقة الضرب بالجمع المتكرر والمصفوفات البصرية والأنماط الرقمية.",
+    symbol: "multiply",
+    status: "coming-soon",
+    badge: "قريباً",
+    searchTerms: ["ضرب", "مصفوفات", "جداول", "multiplication"],
+  },
+  {
+    id: "fractions-world",
+    domain: "numbers",
+    kind: "lesson",
+    title: "عالم الكسور المتكافئة",
+    domainLabel: "الأعداد والكسور",
+    description:
+      "تمثيل الأجزاء من الكل، مقارنة الكسور، والتحويل البصري بين الكسر والعدد العشري.",
+    symbol: "fractions",
+    status: "coming-soon",
+    badge: "قريباً",
+    searchTerms: ["كسور", "أعداد", "عشري", "fractions", "decimals"],
+  },
+  {
+    id: "ratios-percents",
+    domain: "numbers",
+    kind: "lab",
+    title: "مختبر النسب المئوية",
+    domainLabel: "الأعداد والكسور · أداة",
+    description:
+      "أداة بصرية لفهم التناسب والنسب المئوية في الحياة اليومية خطوة بخطوة.",
+    symbol: "ratios",
+    status: "coming-soon",
+    badge: "قريباً",
+    searchTerms: ["نسبة", "مئوية", "تناسب", "ratios", "percent"],
+  },
+  {
+    id: "algebra-balance",
+    domain: "algebra",
+    kind: "lesson",
+    title: "مدخل إلى الجبر والمعادلات",
+    domainLabel: "الجبر والأنماط",
+    description:
+      "وازن كفّتي المعادلة وتعلّم إيجاد قيمة المتغير x بحدس بصري واضح.",
+    symbol: "algebra",
+    status: "coming-soon",
+    badge: "قريباً",
+    searchTerms: ["جبر", "معادلات", "متغيرات", "algebra"],
+  },
+  {
+    id: "geometry-shapes",
+    domain: "geometry",
+    kind: "lesson",
+    title: "اكتشف الهندسة والقياس",
+    domainLabel: "الهندسة والقياس",
+    description:
+      "تعرّف على الزوايا والأشكال الهندسية واحسب المحيط والمساحة بالتحريك المباشر.",
+    symbol: "geometry",
+    status: "coming-soon",
+    badge: "قريباً",
+    searchTerms: ["هندسة", "زوايا", "مساحة", "محيط", "geometry"],
+  },
+];
+
+export const PLATFORM_PRINCIPLES: PlatformPrinciple[] = [
+  {
+    id: "steps",
+    icon: "layers",
+    title: "خطوات بيدك أنت",
+    desc: "كل شرح مرئي يتحرّك خطوة بخطوة عند ضغط «التالي» حتى تستوعب الفكرة قبل الانتقال.",
+  },
+  {
+    id: "touch",
+    icon: "touch",
+    title: "مصمّم للهاتف أولاً",
+    desc: "أزرار مريحة للمس، تخطيط مرن بدون قص أو تداخل، وتنقل سفلي سهل بإبهام اليد.",
+  },
+  {
+    id: "offline",
+    icon: "wifi",
+    title: "يعمل بدون إنترنت (PWA)",
+    desc: "ثبّته على الشاشة الرئيسية كأي تطبيق محلي وواصل التعلّم في أي وقت ومكان.",
+  },
+  {
+    id: "clarity",
+    icon: "compass",
+    title: "أرقام موحّدة ووضوح تام",
+    desc: "استخدام الأرقام القياسية 0–9 مع ألوان دلالية ثابتة تقلّل التشتّت وتوضح المعنى.",
+  },
+];
+```
+
+#### `src/hooks/usePwaInstall.ts` _(new)_
+
+```ts
+import { useCallback, useEffect, useState } from "react";
+import type { BeforeInstallPromptEvent } from "../types/platform";
+
+function detectStandalone(): boolean {
+  if (typeof window === "undefined") return false;
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    nav.standalone === true
+  );
+}
+
+export function usePwaInstall() {
+  const [deferredPrompt, setDeferredPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+  const [isInstalled, setIsInstalled] = useState<boolean>(detectStandalone);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine,
+  );
+  const [showGuideModal, setShowGuideModal] = useState(false);
+
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setDeferredPrompt(null);
+      setIsInstalled(true);
+      setShowGuideModal(false);
+    };
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("appinstalled", onInstalled);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("appinstalled", onInstalled);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
+
+  const triggerInstall = useCallback(async () => {
+    if (deferredPrompt) {
+      await deferredPrompt.prompt();
+      try {
+        await deferredPrompt.userChoice;
+      } catch {
+        // User dismissed or browser aborted prompt
+      }
+      setDeferredPrompt(null);
+      return;
+    }
+    setShowGuideModal(true);
+  }, [deferredPrompt]);
+
+  return {
+    isInstalled,
+    isOnline,
+    canDirectInstall: Boolean(deferredPrompt),
+    showGuideModal,
+    openGuide: () => setShowGuideModal(true),
+    closeGuide: () => setShowGuideModal(false),
+    triggerInstall,
+  };
+}
+```
+
+#### `src/hooks/usePlatformProgress.ts` _(new — unifies & migrates legacy division stars)_
+
+```ts
+import { useEffect, useState } from "react";
+import type { PlatformProgress } from "../types/platform";
+
+const PROGRESS_KEY = "mersel_math_progress_v1";
+
+const DEFAULT_PROGRESS: PlatformProgress = {
+  stars: 0,
+  completedLessons: [],
+  streakDays: 0,
+  lastActiveDate: null,
+  todayCompleted: 0,
+  dailyGoal: 3,
+  recentModuleId: null,
+};
+
+function todayISO(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate(),
+  ).padStart(2, "0")}`;
+}
+
+function daysBetween(a: string | null, b: string): number {
+  if (!a) return Infinity;
+  return Math.round(
+    Math.abs(
+      new Date(`${b}T00:00:00`).getTime() - new Date(`${a}T00:00:00`).getTime(),
+    ) / 86400000,
+  );
+}
+
+function readProgress(): PlatformProgress {
+  try {
+    const raw = localStorage.getItem(PROGRESS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PlatformProgress>;
+      const merged: PlatformProgress = {
+        ...DEFAULT_PROGRESS,
+        ...parsed,
+        completedLessons: Array.isArray(parsed.completedLessons)
+          ? parsed.completedLessons
+          : [],
+      };
+      const diff = daysBetween(merged.lastActiveDate, todayISO());
+      if (merged.lastActiveDate && diff > 0) {
+        merged.todayCompleted = 0;
+        if (diff > 1) merged.streakDays = 0;
+      }
+      return merged;
+    }
+
+    // One-time migration from legacy division-only storage keys
+    const legacyStars =
+      Number(JSON.parse(localStorage.getItem("mersel_div_stars") || "0")) || 0;
+    const legacyDoneRaw = JSON.parse(
+      localStorage.getItem("mersel_div_doneLessons") || "[]",
+    );
+    const completedLessons = Array.isArray(legacyDoneRaw)
+      ? legacyDoneRaw.map((id) =>
+          String(id).includes(":") ? String(id) : `division:${id}`,
+        )
+      : [];
+
+    return {
+      ...DEFAULT_PROGRESS,
+      stars: legacyStars,
+      completedLessons,
+      streakDays: legacyStars > 0 ? 1 : 0,
+      lastActiveDate: legacyStars > 0 ? todayISO() : null,
+      recentModuleId: legacyStars > 0 ? "division-lesson" : null,
+    };
+  } catch {
+    return DEFAULT_PROGRESS;
+  }
+}
+
+export function usePlatformProgress() {
+  const [progress, setProgress] = useState<PlatformProgress>(readProgress);
+
+  useEffect(() => {
+    const refresh = () => setProgress(readProgress());
+    window.addEventListener("storage", refresh);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("mersel:progress", refresh);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("mersel:progress", refresh);
+    };
+  }, []);
+
+  return progress;
+}
+```
+
+#### `src/components/Icons.tsx` _(new)_
+
+```tsx
+import type { LearningModule } from "../types/platform";
+
+export function DivisionMarkIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="6.2" r="2.2" fill="#f4b93b" />
+      <rect
+        x="4"
+        y="10.6"
+        width="16"
+        height="2.8"
+        rx="1.4"
+        fill="currentColor"
+      />
+      <circle cx="12" cy="17.8" r="2.2" fill="#f4b93b" />
+    </svg>
+  );
+}
+
+export function LongDivisionHouseIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M9 5V17.5C9 18.9 7.8 20 6.5 20M9 5H20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="15" cy="11.5" r="1.4" fill="#f4b93b" />
+      <rect
+        x="11.5"
+        y="14.5"
+        width="7"
+        height="1.9"
+        rx="0.95"
+        fill="currentColor"
+      />
+      <circle cx="15" cy="18.3" r="1.4" fill="#f4b93b" />
+    </svg>
+  );
+}
+
+export function ModuleSymbol({ symbol }: { symbol: LearningModule["symbol"] }) {
+  switch (symbol) {
+    case "division":
+      return <DivisionMarkIcon size={26} />;
+    case "house":
+      return <LongDivisionHouseIcon size={26} />;
+    case "multiply":
+      return <span aria-hidden="true">×</span>;
+    case "fractions":
+      return <span aria-hidden="true">½</span>;
+    case "ratios":
+      return <span aria-hidden="true">%</span>;
+    case "algebra":
+      return <span aria-hidden="true">x</span>;
+    case "geometry":
+      return <span aria-hidden="true">△</span>;
+  }
+}
+```
+
+#### `src/components/InstallModal.tsx` _(new)_
+
+```tsx
+import { useEffect } from "react";
+import { Download } from "lucide-react";
+
+interface InstallModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+export function InstallModal({ open, onClose }: InstallModalProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="mm-modal-backdrop open"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="installHubTitle"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="mm-modal-sheet" dir="rtl">
+        <div className="mm-modal-handle" aria-hidden="true" />
+        <div className="mm-modal-icon" aria-hidden="true">
+          <Download size={26} color="#1f5a45" />
+        </div>
+        <h3 id="installHubTitle">تثبيت Mersel Math كتطبيق</h3>
+        <p>
+          أضف المنصّة إلى الشاشة الرئيسية لتعمل بملء الشاشة وبسرعة عالية حتى عند
+          انقطاع الإنترنت.
+        </p>
+        <div className="mm-modal-steps">
+          <div>
+            <strong>على iPhone / iPad (Safari):</strong> اضغط زر المشاركة{" "}
+            <strong>⬆</strong> ثم اختر{" "}
+            <strong>«إضافة إلى الشاشة الرئيسية»</strong>.
+          </div>
+          <div>
+            <strong>على Android (Chrome):</strong> افتح القائمة{" "}
+            <strong>⋮</strong> ثم اضغط <strong>«تثبيت التطبيق»</strong>.
+          </div>
+        </div>
+        <button
+          type="button"
+          className="mm-btn mm-btn-primary"
+          onClick={onClose}
+          style={{ width: "100%" }}
+        >
+          حسناً، فهمت
+        </button>
+      </div>
+    </div>
+  );
+}
+```
+
+#### `src/components/AppShell.tsx` _(new — compact header + native bottom tab bar)_
+
+```tsx
+import type { ReactNode } from "react";
+import {
+  Download,
+  FlaskConical,
+  Home,
+  LayoutGrid,
+  Sparkles,
+  WifiOff,
+} from "lucide-react";
+
+interface AppShellProps {
+  activeSection: string;
+  isInstalled: boolean;
+  isOnline: boolean;
+  stars: number;
+  onInstallClick: () => void;
+  children: ReactNode;
+}
+
+const NAV_ITEMS = [
+  { id: "home", label: "الرئيسية", href: "#home", Icon: Home },
+  { id: "topics", label: "المواضيع", href: "#topics", Icon: LayoutGrid },
+  { id: "labs", label: "الأدوات", href: "#labs", Icon: FlaskConical },
+  { id: "progress", label: "تقدّمك", href: "#progress", Icon: Sparkles },
+];
+
+export function AppShell({
+  activeSection,
+  isInstalled,
+  isOnline,
+  stars,
+  onInstallClick,
+  children,
+}: AppShellProps) {
+  return (
+    <div className="hub-shell" dir="rtl">
+      <header className="mm-topbar">
+        <div className="mm-topbar-in">
+          <a className="mm-brand" href="#home">
+            <span className="mm-brand-mark">
+              <img src="/assets/brand-mark.svg" alt="Mersel Math" />
+            </span>
+            <span className="mm-brand-text">
+              <b>Mersel Math</b>
+              <small>منصّة الرياضيات التفاعلية</small>
+            </span>
+          </a>
+
+          <nav className="mm-top-nav" aria-label="أقسام المنصّة">
+            {NAV_ITEMS.map((item) => (
+              <a
+                key={item.id}
+                href={item.href}
+                className={activeSection === item.id ? "active" : ""}
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="mm-top-actions">
+            <a
+              href="#progress"
+              className="mm-pill mm-pill-star"
+              aria-label={`مجموع النجوم: ${stars}`}
+            >
+              <span aria-hidden="true">⭐</span>
+              <span className="mm-num">{stars}</span>
+            </a>
+
+            {!isInstalled && (
+              <button
+                type="button"
+                className="mm-pill mm-pill-brand"
+                onClick={onInstallClick}
+                aria-label="تثبيت تطبيق Mersel Math"
+              >
+                <Download size={17} aria-hidden="true" />
+                <span className="mm-pill-label">تثبيت التطبيق</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {!isOnline && (
+        <div className="mm-offline-chip show" role="status">
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+            }}
+          >
+            <WifiOff size={14} aria-hidden="true" />
+            تعمل الآن بدون إنترنت من النسخة المحفوظة
+          </span>
+        </div>
+      )}
+
+      <main className="hub-main">{children}</main>
+
+      <footer className="mm-footer">
+        <b>Mersel Math</b> · منصّة عربية لتعلّم الرياضيات بالفهم والرؤية ·{" "}
+        <span className="mm-num">0–9</span> · يعمل كتطبيق ويب تقدّمي (PWA)
+      </footer>
+
+      <nav className="mm-bottom-nav" aria-label="التنقل الرئيسي">
+        {NAV_ITEMS.map(({ id, label, href, Icon }) => (
+          <a
+            key={id}
+            href={href}
+            className={`mm-bnav-item${activeSection === id ? " active" : ""}`}
+          >
+            <span className="ico" aria-hidden="true">
+              <Icon size={19} strokeWidth={2.2} />
+            </span>
+            <span>{label}</span>
+          </a>
+        ))}
+      </nav>
+    </div>
+  );
+}
+```
+
+#### `src/components/PlatformHero.tsx` _(new — Habitly / Easy Trip inspired general math hero)_
+
+```tsx
+import {
+  ChevronLeft,
+  Download,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+} from "lucide-react";
+
+interface PlatformHeroProps {
+  isInstalled: boolean;
+  onInstallClick: () => void;
+  progressPercent: number;
+  streakDays: number;
+}
+
+export function PlatformHero({
+  isInstalled,
+  onInstallClick,
+  progressPercent,
+  streakDays,
+}: PlatformHeroProps) {
+  return (
+    <section className="hub-hero" id="home" aria-label="تعريف بالمنصّة">
+      <div className="hub-hero-wave" aria-hidden="true" />
+      <div className="hub-hero-glow" aria-hidden="true" />
+
+      <div className="hub-hero-copy">
+        <span className="mm-badge mm-badge-warm">
+          <Sparkles size={14} aria-hidden="true" />
+          تطبيق رياضيات شامل · يعمل بدون إنترنت
+        </span>
+
+        <h1>
+          كل فكرة رياضية،
+          <em>تُفهم بالرؤية والتجربة.</em>
+        </h1>
+
+        <p>
+          منصّة عربية تفاعلية تجمع{" "}
+          <strong>الحساب، الكسور، الجبر، والهندسة</strong> في تجربة واحدة سهلة
+          على الهاتف والحاسوب — بخطوات مرئية تتحكّم بها بنفسك وبالأرقام القياسية{" "}
+          <span className="mm-num">0–9</span>.
+        </p>
+
+        <div className="hub-hero-actions">
+          <a className="mm-btn mm-btn-primary" href="#topics">
+            استكشف المواضيع <ChevronLeft size={18} aria-hidden="true" />
+          </a>
+
+          {!isInstalled ? (
+            <button
+              type="button"
+              className="mm-btn mm-btn-dark"
+              onClick={onInstallClick}
+            >
+              <Download size={18} aria-hidden="true" />
+              ثبّت التطبيق على هاتفك
+            </button>
+          ) : (
+            <a className="mm-btn mm-btn-secondary" href="#labs">
+              افتح الأدوات التفاعلية
+            </a>
+          )}
+        </div>
+
+        <div className="hub-trust-row">
+          <div className="hub-domain-dots" aria-hidden="true">
+            <span style={{ background: "var(--mm-arith)" }}>±</span>
+            <span style={{ background: "var(--mm-frac)" }}>½</span>
+            <span style={{ background: "var(--mm-alg)" }}>x</span>
+            <span style={{ background: "var(--mm-geom)" }}>△</span>
+          </div>
+          <div className="hub-trust-text">
+            <strong>4 عوالم رياضية + أدوات تفاعلية</strong>
+            <small>
+              <Smartphone size={12} aria-hidden="true" /> متجاوب للهاتف أولاً ·{" "}
+              <ShieldCheck size={12} aria-hidden="true" /> بدون إعلانات أو تشتيت
+            </small>
+          </div>
+        </div>
+      </div>
+
+      {/* Product App Mockup showcasing the whole platform (not division-only) */}
+      <div
+        className="hub-mockup-wrap"
+        aria-label="معاينة واجهة تطبيق Mersel Math"
+      >
+        <div className="hub-float-chip chip-top" aria-hidden="true">
+          <span className="hub-float-ico warm">🔥</span>
+          <div>
+            <b className="mm-num">
+              {streakDays > 0 ? `${streakDays} أيام` : "ابدأ اليوم"}
+            </b>
+            <small>سلسلة التعلّم</small>
+          </div>
+        </div>
+
+        <div className="hub-phone-frame">
+          <div className="hub-phone-screen">
+            <div className="hub-phone-status" aria-hidden="true">
+              <span className="mm-num">9:41</span>
+              <span className="hub-phone-island" />
+              <span>PWA</span>
+            </div>
+
+            <div className="hub-phone-body">
+              <div className="hub-p-head">
+                <div className="hub-p-brand">
+                  <span className="hub-p-mark">M</span>
+                  <span>Mersel Math</span>
+                </div>
+                <span className="hub-p-pill">جاهز أوفلاين</span>
+              </div>
+
+              <div className="hub-p-progress">
+                <div
+                  className="hub-p-ring"
+                  style={{
+                    background: `conic-gradient(#ffffff ${progressPercent}%, rgba(255,255,255,0.28) ${progressPercent}% 100%)`,
+                  }}
+                >
+                  <span className="mm-num">{progressPercent}%</span>
+                </div>
+                <div>
+                  <b>هدفك اليومي</b>
+                  <small>تابع التعلّم من أي فرع رياضيات</small>
+                </div>
+              </div>
+
+              <div className="hub-p-chips" aria-hidden="true">
+                <span className="active">الكل</span>
+                <span>الحساب</span>
+                <span>الكسور</span>
+                <span>الجبر</span>
+                <span>الهندسة</span>
+              </div>
+
+              <div className="hub-p-grid">
+                <div className="hub-p-world">
+                  <i
+                    style={{
+                      background: "var(--mm-arith-soft)",
+                      color: "var(--mm-arith)",
+                    }}
+                  >
+                    ±×
+                  </i>
+                  <b>الحساب</b>
+                  <small>العمليات الأساسية</small>
+                </div>
+                <div className="hub-p-world">
+                  <i
+                    style={{
+                      background: "var(--mm-frac-soft)",
+                      color: "var(--mm-frac)",
+                    }}
+                  >
+                    ½
+                  </i>
+                  <b>الكسور</b>
+                  <small>أجزاء ونسب</small>
+                </div>
+                <div className="hub-p-world">
+                  <i
+                    style={{
+                      background: "var(--mm-alg-soft)",
+                      color: "var(--mm-alg)",
+                    }}
+                  >
+                    x
+                  </i>
+                  <b>الجبر</b>
+                  <small>معادلات وأنماط</small>
+                </div>
+                <div className="hub-p-world">
+                  <i
+                    style={{
+                      background: "var(--mm-geom-soft)",
+                      color: "var(--mm-geom)",
+                    }}
+                  >
+                    △
+                  </i>
+                  <b>الهندسة</b>
+                  <small>زوايا ومساحات</small>
+                </div>
+              </div>
+            </div>
+
+            <div className="hub-phone-tabbar" aria-hidden="true">
+              <span className="active">الرئيسية</span>
+              <span>المواضيع</span>
+              <span>الأدوات</span>
+              <span>تقدّمك</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="hub-float-chip chip-bot" aria-hidden="true">
+          <span className="hub-float-ico mint">✓</span>
+          <div>
+            <b>تطبيق واحد</b>
+            <small>يعمل على الهاتف والحاسوب</small>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+```
+
+#### `src/components/ProgressPanel.tsx` _(new)_
+
+```tsx
+import { ChevronLeft, Flame, Star, Target } from "lucide-react";
+import { LEARNING_MODULES } from "../data/curriculum";
+import type { PlatformProgress } from "../types/platform";
+
+interface ProgressPanelProps {
+  progress: PlatformProgress;
+}
+
+export function ProgressPanel({ progress }: ProgressPanelProps) {
+  const goal = Math.max(1, progress.dailyGoal || 3);
+  const doneToday = Math.min(progress.todayCompleted, goal);
+  const pct = Math.min(100, Math.round((doneToday / goal) * 100));
+
+  const recentModule =
+    LEARNING_MODULES.find(
+      (m) => m.id === progress.recentModuleId && m.status === "available",
+    ) || LEARNING_MODULES.find((m) => m.status === "available");
+
+  return (
+    <section className="hub-section" id="progress" aria-label="تقدّمك اليومي">
+      <div className="hub-progress-card">
+        <div className="hub-progress-lead">
+          <div
+            className="hub-ring-lg"
+            style={{
+              background: `conic-gradient(var(--mm-spot) ${pct}%, #ebe5d6 ${pct}% 100%)`,
+            }}
+            aria-label={`إنجاز الهدف اليومي ${pct} بالمئة`}
+          >
+            <span className="mm-num">{pct}%</span>
+          </div>
+
+          <div style={{ minWidth: 0 }}>
+            <span className="mm-badge">رحلتك في Mersel Math</span>
+            <h2>
+              {progress.completedLessons.length > 0
+                ? "واصل التقدّم خطوة بخطوة!"
+                : "ابدأ أول نشاط لك اليوم"}
+            </h2>
+            <p>
+              يُحفظ تقدّمك تلقائياً على جهازك ويعمل حتى بدون اتصال بالإنترنت.
+            </p>
+          </div>
+        </div>
+
+        <div className="hub-stats-row">
+          <div className="hub-stat-tile">
+            <Star size={18} color="#c9730c" aria-hidden="true" />
+            <div>
+              <strong className="mm-num">{progress.stars}</strong>
+              <small>نجمة مكتسبة</small>
+            </div>
+          </div>
+
+          <div className="hub-stat-tile">
+            <Flame size={18} color="#eb7214" aria-hidden="true" />
+            <div>
+              <strong className="mm-num">{progress.streakDays}</strong>
+              <small>أيام متتالية</small>
+            </div>
+          </div>
+
+          <div className="hub-stat-tile">
+            <Target size={18} color="#1f5a45" aria-hidden="true" />
+            <div>
+              <strong className="mm-num">
+                {doneToday} / {goal}
+              </strong>
+              <small>هدف اليوم</small>
+            </div>
+          </div>
+        </div>
+
+        {recentModule && recentModule.href && (
+          <a
+            href={recentModule.href}
+            className="mm-btn mm-btn-primary hub-resume-btn"
+          >
+            {progress.completedLessons.length > 0
+              ? `متابعة: ${recentModule.title}`
+              : `ابدأ الآن: ${recentModule.title}`}
+            <ChevronLeft size={18} aria-hidden="true" />
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+```
+
+#### `src/components/ModuleExplorer.tsx` _(new — balanced worlds, filter chips, labs & principles)_
+
+```tsx
+import { useMemo, useState } from "react";
+import {
+  ChevronLeft,
+  Compass,
+  Hand,
+  Layers,
+  Search,
+  WifiOff,
+  X,
+} from "lucide-react";
+import {
+  FILTER_CHIPS,
+  LEARNING_MODULES,
+  MATH_WORLDS,
+  PLATFORM_PRINCIPLES,
+} from "../data/curriculum";
+import type { MathDomainId, PlatformPrinciple } from "../types/platform";
+import { ModuleSymbol } from "./Icons";
+
+function PrincipleIcon({ icon }: { icon: PlatformPrinciple["icon"] }) {
+  switch (icon) {
+    case "layers":
+      return <Layers size={20} aria-hidden="true" />;
+    case "touch":
+      return <Hand size={20} aria-hidden="true" />;
+    case "wifi":
+      return <WifiOff size={20} aria-hidden="true" />;
+    case "compass":
+      return <Compass size={20} aria-hidden="true" />;
+  }
+}
+
+export function ModuleExplorer() {
+  const [selectedDomain, setSelectedDomain] = useState<MathDomainId>("all");
+  const [query, setQuery] = useState("");
+
+  const filteredModules = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return LEARNING_MODULES.filter((mod) => {
+      const domainMatch =
+        selectedDomain === "all" || mod.domain === selectedDomain;
+      if (!domainMatch) return false;
+      if (!q) return true;
+      return (
+        mod.title.toLowerCase().includes(q) ||
+        mod.description.toLowerCase().includes(q) ||
+        mod.domainLabel.toLowerCase().includes(q) ||
+        mod.searchTerms.some((t) => t.toLowerCase().includes(q))
+      );
+    });
+  }, [selectedDomain, query]);
+
+  const activeTools = LEARNING_MODULES.filter(
+    (m) => m.kind === "reference" || m.kind === "lab",
+  );
+
+  return (
+    <>
+      {/* Balanced Math Worlds Overview */}
+      <section className="hub-section" id="topics" aria-label="عوالم الرياضيات">
+        <div className="hub-section-head">
+          <div>
+            <span className="mm-badge">خريطة التعلّم</span>
+            <h2>4 عوالم رياضية في منصّة واحدة</h2>
+          </div>
+          <p>
+            اختر المجال الذي تريد استكشافه — كل موضوع مصمّم ليكون مرئياً وسهل
+            الفهم.
+          </p>
+        </div>
+
+        <div className="hub-worlds-grid">
+          {MATH_WORLDS.map((world) => {
+            const isActive = selectedDomain === world.id;
+            return (
+              <button
+                key={world.id}
+                type="button"
+                className={`hub-world-card${isActive ? " active" : ""}`}
+                onClick={() => setSelectedDomain(isActive ? "all" : world.id)}
+              >
+                <span
+                  className="hub-world-symbol mm-num"
+                  style={{
+                    background: world.softVar,
+                    color: world.colorVar,
+                    borderColor: world.borderVar,
+                  }}
+                >
+                  {world.symbol}
+                </span>
+                <div className="hub-world-body">
+                  <h3>{world.title}</h3>
+                  <p>{world.description}</p>
+                  <small style={{ color: world.colorVar }}>
+                    {world.moduleCountLabel}
+                  </small>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Filter Chips + Search Bar */}
+        <div className="hub-filter-bar">
+          <div
+            className="hub-chips-scroll"
+            role="tablist"
+            aria-label="تصفية الوحدات حسب الموضوع"
+          >
+            {FILTER_CHIPS.map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                role="tab"
+                aria-selected={selectedDomain === chip.id}
+                className={`hub-chip${selectedDomain === chip.id ? " active" : ""}`}
+                onClick={() => setSelectedDomain(chip.id)}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+
+          <label className="hub-search-box" aria-label="ابحث في الوحدات">
+            <Search size={17} aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="ابحث عن موضوع أو أداة..."
+            />
+            {query && (
+              <button
+                type="button"
+                className="hub-search-clear"
+                onClick={() => setQuery("")}
+                aria-label="مسح البحث"
+              >
+                <X size={16} />
+              </button>
+            )}
+          </label>
+        </div>
+
+        {/* Filtered Module Cards */}
+        {filteredModules.length === 0 ? (
+          <div className="hub-empty-state">
+            <p>لا توجد نتائج مطابقة لبحثك حالياً.</p>
+            <button
+              type="button"
+              className="mm-btn mm-btn-secondary mm-btn-sm"
+              onClick={() => {
+                setQuery("");
+                setSelectedDomain("all");
+              }}
+            >
+              عرض كل المواضيع
+            </button>
+          </div>
+        ) : (
+          <div className="module-grid">
+            {filteredModules.map((mod) => {
+              const isLive = mod.status === "available" && Boolean(mod.href);
+              const content = (
+                <>
+                  <div className="module-card-top">
+                    <span className="mm-badge">{mod.domainLabel}</span>
+                    {mod.badge && (
+                      <span
+                        className={`module-status-pill${isLive ? " live" : ""}`}
+                      >
+                        {mod.badge}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className={`module-icon-box domain-${mod.domain}`}>
+                    <ModuleSymbol symbol={mod.symbol} />
+                  </div>
+
+                  <h3>{mod.title}</h3>
+                  <p>{mod.description}</p>
+
+                  <div className="module-card-foot">
+                    {isLive ? (
+                      <span className="module-cta">
+                        افتح الوحدة الآن
+                        <ChevronLeft size={17} aria-hidden="true" />
+                      </span>
+                    ) : (
+                      <span className="module-soon-note">
+                        ضمن خارطة التطوير
+                      </span>
+                    )}
+                    {mod.estimatedMinutes && isLive && (
+                      <span className="module-time mm-num">
+                        {mod.estimatedMinutes} min
+                      </span>
+                    )}
+                  </div>
+                </>
+              );
+
+              if (isLive) {
+                return (
+                  <a
+                    key={mod.id}
+                    href={mod.href}
+                    className="module-card available"
+                  >
+                    {content}
+                  </a>
+                );
+              }
+              return (
+                <div key={mod.id} className="module-card roadmap">
+                  {content}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Shared Interactive Tools & References */}
+      <section
+        className="hub-section"
+        id="labs"
+        aria-label="الأدوات والمختبرات"
+      >
+        <div className="hub-section-head">
+          <div>
+            <span className="mm-badge mm-badge-warm">مختبرات تفاعلية</span>
+            <h2>أدوات مرجعية قابلة لإعادة الاستخدام</h2>
+          </div>
+          <p>
+            نماذج مستقلة تعمل على الهاتف والحاسوب وتسمح بتجربة أرقامك الخاصة
+            خطوة بخطوة.
+          </p>
+        </div>
+
+        <div className="hub-labs-row">
+          {activeTools.map((tool) => {
+            const isLive = tool.status === "available" && tool.href;
+            return isLive ? (
+              <a key={tool.id} href={tool.href} className="hub-lab-card live">
+                <div className={`module-icon-box domain-${tool.domain}`}>
+                  <ModuleSymbol symbol={tool.symbol} />
+                </div>
+                <div className="hub-lab-copy">
+                  <h3>{tool.title}</h3>
+                  <p>{tool.description}</p>
+                </div>
+                <span className="hub-lab-arrow" aria-hidden="true">
+                  <ChevronLeft size={20} />
+                </span>
+              </a>
+            ) : (
+              <div key={tool.id} className="hub-lab-card soon">
+                <div className={`module-icon-box domain-${tool.domain}`}>
+                  <ModuleSymbol symbol={tool.symbol} />
+                </div>
+                <div className="hub-lab-copy">
+                  <h3>{tool.title}</h3>
+                  <p>{tool.description}</p>
+                </div>
+                <span className="module-status-pill">قريباً</span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Platform Learning Principles */}
+      <section
+        className="hub-section"
+        id="why-mersel"
+        aria-label="مميزات المنصّة"
+      >
+        <div className="hub-section-head">
+          <div>
+            <span className="mm-badge">لماذا Mersel Math؟</span>
+            <h2>تجربة تعلّم هادئة، مرئية، ومناسبة لكل شاشة</h2>
+          </div>
+        </div>
+
+        <div className="hub-principles-grid">
+          {PLATFORM_PRINCIPLES.map((item) => (
+            <article key={item.id} className="hub-principle-card">
+              <div className="hub-principle-ico">
+                <PrincipleIcon icon={item.icon} />
+              </div>
+              <h3>{item.title}</h3>
+              <p>{item.desc}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
+```
+
+#### `src/App.tsx` _(new)_
+
+```tsx
+import { useEffect, useState } from "react";
+import { AppShell } from "./components/AppShell";
+import { InstallModal } from "./components/InstallModal";
+import { ModuleExplorer } from "./components/ModuleExplorer";
+import { PlatformHero } from "./components/PlatformHero";
+import { ProgressPanel } from "./components/ProgressPanel";
+import { usePlatformProgress } from "./hooks/usePlatformProgress";
+import { usePwaInstall } from "./hooks/usePwaInstall";
+
+export default function App() {
+  const pwa = usePwaInstall();
+  const progress = usePlatformProgress();
+  const [activeSection, setActiveSection] = useState("home");
+
+  const dailyGoal = Math.max(1, progress.dailyGoal || 3);
+  const progressPercent = Math.min(
+    100,
+    Math.round(
+      (Math.min(progress.todayCompleted, dailyGoal) / dailyGoal) * 100,
+    ),
+  );
+
+  useEffect(() => {
+    if (!("IntersectionObserver" in window)) return;
+    const ids = ["home", "topics", "labs", "progress"];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        }
+      },
+      { rootMargin: "-30% 0px -55% 0px", threshold: 0.01 },
+    );
+
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <AppShell
+      activeSection={activeSection}
+      isInstalled={pwa.isInstalled}
+      isOnline={pwa.isOnline}
+      stars={progress.stars}
+      onInstallClick={pwa.triggerInstall}
+    >
+      <PlatformHero
+        isInstalled={pwa.isInstalled}
+        onInstallClick={pwa.triggerInstall}
+        progressPercent={progressPercent}
+        streakDays={progress.streakDays}
+      />
+
+      <ProgressPanel progress={progress} />
+
+      <ModuleExplorer />
+
+      <InstallModal open={pwa.showGuideModal} onClose={pwa.closeGuide} />
+    </AppShell>
+  );
+}
+```
+
+#### `src/main.tsx` _(modified — clean entry point)_
+
+```tsx
+import * as React from "react";
+import { createRoot } from "react-dom/client";
+import App from "./App";
+import "./styles.css";
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("/sw.js", { updateViaCache: "none" })
+      .then((reg) => reg.update())
+      .catch(() => undefined);
+  });
+}
+
+createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);
+```
+
+#### `src/styles.css` _(modified — strictly mobile-first landing page styles)_
+
+```css
+/* ==========================================================================
+   Mersel Math — Product Hub Styles (Mobile-First, consumes mersel-ui.css)
+   ========================================================================== */
+.hub-shell {
+  min-height: 100vh;
+}
+
+.hub-main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px max(12px, env(safe-area-inset-right)) 24px
+    max(12px, env(safe-area-inset-left));
+}
+
+.hub-section {
+  margin-top: 34px;
+  scroll-margin-top: 78px;
+}
+
+.hub-section-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.hub-section-head h2 {
+  margin: 6px 0 0;
+  font-size: clamp(21px, 4.4vw, 29px);
+  line-height: 1.28;
+  color: var(--mm-ink);
+}
+.hub-section-head p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--mm-muted);
+  max-width: 58ch;
+}
+
+/* ---------------- Hero (Mobile Base -> Desktop Split) ---------------- */
+.hub-hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--mm-surface);
+  border: 2px solid var(--mm-border);
+  border-radius: 26px;
+  padding: 22px 16px 26px;
+  box-shadow: var(--mm-shadow-soft);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  scroll-margin-top: 84px;
+}
+
+.hub-hero-wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 50%;
+  background: linear-gradient(
+    145deg,
+    var(--mm-wave-mint) 0%,
+    var(--mm-wave-lavender) 100%
+  );
+  border-top-right-radius: 48% 28px;
+  border-top-left-radius: 52% 36px;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.hub-hero-glow {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  left: -60px;
+  bottom: -60px;
+  background: radial-gradient(
+    circle,
+    rgba(235, 114, 20, 0.2),
+    rgba(42, 145, 102, 0.14) 55%,
+    transparent 74%
+  );
+  pointer-events: none;
+}
+
+.hub-hero-copy,
+.hub-mockup-wrap {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.hub-hero h1 {
+  margin: 12px 0 10px;
+  font-size: clamp(28px, 6.2vw, 46px);
+  line-height: 1.2;
+  color: var(--mm-ink);
+  letter-spacing: -0.015em;
+}
+.hub-hero h1 em {
+  display: block;
+  font-style: normal;
+  color: var(--mm-brand);
+}
+.hub-hero p {
+  margin: 0 0 18px;
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--mm-ink-soft);
+  max-width: 520px;
+}
+
+.hub-hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.hub-trust-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.hub-domain-dots {
+  display: flex;
+  align-items: center;
+}
+.hub-domain-dots span {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2.5px solid #fff;
+  display: grid;
+  place-items: center;
+  font-family: var(--mm-font-num);
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  margin-inline-start: -8px;
+}
+.hub-domain-dots span:first-child {
+  margin-inline-start: 0;
+}
+
+.hub-trust-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.hub-trust-text strong {
+  color: var(--mm-ink);
+}
+.hub-trust-text small {
+  color: var(--mm-muted);
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Miniature App Phone Frame inside Hero */
+.hub-mockup-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.hub-phone-frame {
+  width: 266px;
+  max-width: 100%;
+  background: #14221c;
+  border-radius: 36px;
+  padding: 9px;
+  box-shadow: 0 24px 52px rgba(20, 42, 33, 0.22);
+  border: 2px solid #2b4037;
+}
+
+.hub-phone-screen {
+  background: #fbfaf5;
+  border-radius: 28px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.hub-phone-status {
+  position: relative;
+  height: 26px;
+  padding: 6px 14px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--mm-ink);
+}
+.hub-phone-island {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 14px;
+  border-radius: 999px;
+  background: #14221c;
+}
+
+.hub-phone-body {
+  padding: 10px 11px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.hub-p-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.hub-p-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mm-font-num);
+  font-size: 11px;
+  font-weight: 700;
+}
+.hub-p-mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--mm-brand);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+}
+.hub-p-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 8.5px;
+  font-weight: 700;
+  background: var(--mm-brand-soft);
+  color: var(--mm-brand);
+}
+
+.hub-p-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #f38831, #e06a0d);
+  color: #fff;
+}
+.hub-p-ring {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.hub-p-ring span {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: #ea761c;
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  font-weight: 700;
+}
+.hub-p-progress b {
+  display: block;
+  font-size: 11px;
+}
+.hub-p-progress small {
+  display: block;
+  font-size: 8.5px;
+  opacity: 0.92;
+}
+
+.hub-p-chips {
+  display: flex;
+  gap: 4px;
+  overflow: hidden;
+}
+.hub-p-chips span {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 8.5px;
+  font-weight: 700;
+  background: #fff;
+  border: 1px solid var(--mm-border);
+  color: var(--mm-ink-soft);
+  white-space: nowrap;
+}
+.hub-p-chips span.active {
+  background: var(--mm-ink);
+  color: #fff;
+  border-color: var(--mm-ink);
+}
+
+.hub-p-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.hub-p-world {
+  background: #fff;
+  border: 1.5px solid var(--mm-border);
+  border-radius: 13px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.hub-p-world i {
+  font-style: normal;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-family: var(--mm-font-num);
+  font-size: 12px;
+  font-weight: 700;
+}
+.hub-p-world b {
+  font-size: 10px;
+}
+.hub-p-world small {
+  font-size: 8px;
+  color: var(--mm-muted);
+}
+
+.hub-phone-tabbar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 7px 6px 9px;
+  background: #fff;
+  border-top: 1px solid var(--mm-border);
+  font-size: 8.5px;
+  font-weight: 700;
+  color: var(--mm-muted);
+  text-align: center;
+}
+.hub-phone-tabbar span {
+  padding: 4px 2px;
+  border-radius: 8px;
+}
+.hub-phone-tabbar span.active {
+  background: var(--mm-brand-soft);
+  color: var(--mm-brand);
+}
+
+.hub-float-chip {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid var(--mm-border);
+  box-shadow: 0 12px 28px rgba(23, 45, 36, 0.13);
+}
+.hub-float-chip b {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+.hub-float-chip small {
+  display: block;
+  font-size: 10.5px;
+  color: var(--mm-muted);
+  font-weight: 600;
+}
+.hub-float-ico {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+.hub-float-ico.warm {
+  background: var(--mm-spot-soft);
+}
+.hub-float-ico.mint {
+  background: var(--mm-frac-soft);
+  color: var(--mm-frac);
+  font-weight: 800;
+}
+.hub-float-chip.chip-top {
+  top: 38px;
+  inset-inline-end: 0;
+}
+.hub-float-chip.chip-bot {
+  bottom: 42px;
+  inset-inline-start: 0;
+}
+
+/* ---------------- Progress & Streak Card ---------------- */
+.hub-progress-card {
+  background: var(--mm-surface);
+  border: 2px solid var(--mm-border);
+  border-radius: 24px;
+  padding: 18px 16px;
+  box-shadow: var(--mm-shadow-card);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.hub-progress-lead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.hub-ring-lg {
+  width: 66px;
+  height: 66px;
+  flex: 0 0 66px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.hub-ring-lg span {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--mm-surface);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mm-ink);
+}
+.hub-progress-lead h2 {
+  margin: 6px 0 3px;
+  font-size: clamp(17px, 3.6vw, 21px);
+  line-height: 1.3;
+}
+.hub-progress-lead p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--mm-muted);
+  line-height: 1.6;
+}
+
+.hub-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.hub-stat-tile {
+  background: var(--mm-surface-muted);
+  border: 1.5px solid var(--mm-border);
+  border-radius: 14px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  min-width: 0;
+}
+.hub-stat-tile strong {
+  display: block;
+  font-size: 17px;
+  line-height: 1.15;
+  color: var(--mm-ink);
+}
+.hub-stat-tile small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--mm-muted);
+}
+.hub-resume-btn {
+  width: 100%;
+}
+
+/* ---------------- Math Worlds Grid ---------------- */
+.hub-worlds-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.hub-world-card {
+  width: 100%;
+  text-align: right;
+  background: var(--mm-surface);
+  border: 2px solid var(--mm-border);
+  border-radius: 20px;
+  padding: 13px;
+  box-shadow: var(--mm-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease,
+    background 0.15s ease;
+}
+.hub-world-card:hover {
+  border-color: var(--mm-brand-border);
+  transform: translateY(-2px);
+}
+.hub-world-card.active {
+  border-color: var(--mm-brand);
+  background: var(--mm-brand-soft);
+}
+.hub-world-symbol {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  border: 1.5px solid transparent;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 700;
+  direction: ltr;
+}
+.hub-world-body {
+  min-width: 0;
+}
+.hub-world-body h3 {
+  margin: 0 0 4px;
+  font-size: 14.5px;
+  line-height: 1.3;
+  color: var(--mm-ink);
+}
+.hub-world-body p {
+  display: none;
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--mm-muted);
+}
+.hub-world-body small {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ---------------- Filter Chips & Search Bar ---------------- */
+.hub-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.hub-chips-scroll {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.hub-chips-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.hub-chip {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  min-height: 44px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  background: var(--mm-surface);
+  border: 2px solid var(--mm-border);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mm-ink-soft);
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.hub-chip.active {
+  background: var(--mm-ink);
+  border-color: var(--mm-ink);
+  color: #fff;
+}
+
+.hub-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 13px;
+  border-radius: 15px;
+  background: var(--mm-surface);
+  border: 2px solid var(--mm-border);
+  color: var(--mm-muted);
+}
+.hub-search-box:focus-within {
+  border-color: var(--mm-brand);
+}
+.hub-search-box input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  color: var(--mm-ink);
+  font-size: 14px;
+  min-height: 44px;
+}
+.hub-search-clear {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: var(--mm-muted);
+}
+
+/* ---------------- Module Cards Grid ---------------- */
+.module-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.module-card {
+  text-align: right;
+  background: var(--mm-surface);
+  border: 2px solid var(--mm-border);
+  border-radius: 22px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--mm-ink);
+  box-shadow: var(--mm-shadow-card);
+  min-width: 0;
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease;
+}
+.module-card.available:hover {
+  transform: translateY(-3px);
+  border-color: var(--mm-brand-border);
+}
+.module-card.roadmap {
+  background: var(--mm-surface-muted);
+  box-shadow: var(--mm-shadow-sm);
+}
+
+.module-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.module-status-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--mm-surface-soft);
+  color: var(--mm-muted);
+  border: 1.5px solid var(--mm-border);
+  white-space: nowrap;
+}
+.module-status-pill.live {
+  background: var(--mm-quo-soft);
+  color: #145e3d;
+  border-color: var(--mm-quo-border);
+}
+
+.module-icon-box {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-family: var(--mm-font-num);
+  font-size: 23px;
+  font-weight: 700;
+  border: 1.5px solid transparent;
+}
+.module-icon-box.domain-arithmetic,
+.module-icon-box.domain-tools {
+  background: var(--mm-arith-soft);
+  color: var(--mm-arith);
+  border-color: var(--mm-arith-border);
+}
+.module-icon-box.domain-numbers {
+  background: var(--mm-frac-soft);
+  color: var(--mm-frac);
+  border-color: var(--mm-frac-border);
+}
+.module-icon-box.domain-algebra {
+  background: var(--mm-alg-soft);
+  color: var(--mm-alg);
+  border-color: var(--mm-alg-border);
+}
+.module-icon-box.domain-geometry {
+  background: var(--mm-geom-soft);
+  color: var(--mm-geom);
+  border-color: var(--mm-geom-border);
+}
+
+.module-card h3 {
+  margin: 2px 0 0;
+  font-size: 17px;
+  color: var(--mm-ink);
+}
+.module-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--mm-ink-soft);
+}
+
+.module-card-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.module-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--mm-brand);
+}
+.module-soon-note {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mm-muted);
+}
+.module-time {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--mm-muted);
+  background: var(--mm-surface-soft);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.hub-empty-state {
+  text-align: center;
+  padding: 28px 16px;
+  border-radius: 20px;
+  background: var(--mm-surface);
+  border: 2px dashed var(--mm-border-strong);
+  color: var(--mm-muted);
+}
+
+/* ---------------- Interactive Labs Row ---------------- */
+.hub-labs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.hub-lab-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--mm-surface);
+  border: 2px solid var(--mm-border);
+  box-shadow: var(--mm-shadow-sm);
+  text-decoration: none;
+  color: var(--mm-ink);
+  min-width: 0;
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease;
+}
+.hub-lab-card.live:hover {
+  transform: translateY(-2px);
+  border-color: var(--mm-brand-border);
+}
+.hub-lab-card.soon {
+  background: var(--mm-surface-muted);
+}
+.hub-lab-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.hub-lab-copy h3 {
+  margin: 0 0 3px;
+  font-size: 15.5px;
+}
+.hub-lab-copy p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--mm-muted);
+}
+.hub-lab-arrow {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 12px;
+  background: var(--mm-brand-soft);
+  color: var(--mm-brand);
+  display: grid;
+  place-items: center;
+}
+
+/* ---------------- Principles Grid ---------------- */
+.hub-principles-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.hub-principle-card {
+  background: var(--mm-surface);
+  border: 2px solid var(--mm-border);
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: var(--mm-shadow-sm);
+}
+.hub-principle-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--mm-brand-soft);
+  color: var(--mm-brand);
+  display: grid;
+  place-items: center;
+  margin-bottom: 10px;
+}
+.hub-principle-card h3 {
+  margin: 0 0 5px;
+  font-size: 15.5px;
+}
+.hub-principle-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--mm-muted);
+}
+
+/* ---------------- Progressive Breakpoints ---------------- */
+@media (min-width: 640px) {
+  .hub-main {
+    padding: 22px 20px 32px;
+  }
+  .hub-hero {
+    padding: 32px 28px;
+    border-radius: 30px;
+  }
+  .hub-hero-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .hub-float-chip {
+    display: flex;
+  }
+  .hub-world-body p {
+    display: block;
+  }
+  .hub-filter-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .hub-search-box {
+    min-width: 240px;
+    flex: 0 0 260px;
+  }
+  .module-grid,
+  .hub-labs-row,
+  .hub-principles-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+@media (min-width: 900px) {
+  .hub-hero {
+    grid-template-columns: 1.18fr 0.82fr;
+    padding: 40px 38px;
+    gap: 28px;
+  }
+  .hub-hero-wave {
+    height: 60%;
+  }
+  .hub-float-chip.chip-top {
+    inset-inline-end: -14px;
+    top: 44px;
+  }
+  .hub-float-chip.chip-bot {
+    inset-inline-start: -14px;
+    bottom: 46px;
+  }
+  .hub-progress-card {
+    grid-template-columns: 1.25fr 1fr auto;
+    padding: 20px 22px;
+  }
+  .hub-resume-btn {
+    width: auto;
+    white-space: nowrap;
+  }
+  .hub-worlds-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (min-width: 1080px) {
+  .hub-principles-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+```
+
+---
+
+### 4. Reusable Artifact Core (`public/artifact/core/`)
+
+#### `public/artifact/core/artifact-core.css` _(modified — touch-safe `44px` controls + smooth inner scroll)_
 
 ```css
 /* ==========================================================================
    Mersel Math — Reusable Educational Artifact Shell & Step Engine
+   Mobile-first, touch-friendly controls (>=44px), isolated horizontal scrolling
    ========================================================================== */
 .ma-card {
   width: 100%;
   min-width: 0;
   background: var(--mm-surface, #fff);
   border: 2px solid var(--mm-border, #e3dcc9);
-  border-radius: var(--mm-radius-xl, 24px);
-  padding: 18px;
-  color: var(--mm-ink, #1b3228);
+  border-radius: 20px;
+  padding: 14px;
+  color: var(--mm-ink, #172d24);
   box-shadow: var(
     --mm-shadow-card,
     0 5px 0 #e6dec9,
-    0 12px 26px rgba(27, 50, 40, 0.06)
+    0 12px 26px rgba(23, 45, 36, 0.06)
   );
   font-family: var(--mm-font-ar, sans-serif);
 }
@@ -568,16 +3854,16 @@ This decouples step progression, controls, spotlight banners, legends, and layou
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
-  padding-bottom: 13px;
+  padding-bottom: 12px;
   border-bottom: 2px solid var(--mm-surface-soft, #f3efe4);
 }
 
 .ma-title-group {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -587,7 +3873,7 @@ This decouples step progression, controls, spotlight banners, legends, and layou
   flex: 0 0 44px;
   border-radius: 13px;
   background: var(--mm-brand-soft, #e4f4ec);
-  border: 1.5px solid var(--mm-brand-border, #b4dec7);
+  border: 1.5px solid var(--mm-brand-border, #add9c2);
   color: var(--mm-brand, #1f5a45);
   display: grid;
   place-items: center;
@@ -597,14 +3883,14 @@ This decouples step progression, controls, spotlight banners, legends, and layou
   display: block;
   font-size: 11px;
   font-weight: 700;
-  color: var(--mm-muted, #65766c);
+  color: var(--mm-muted, #5f7167);
 }
 
 .ma-header h3 {
   margin: 2px 0 0;
   font-size: clamp(16px, 3vw, 19px);
   font-weight: 800;
-  color: var(--mm-ink, #1b3228);
+  color: var(--mm-ink, #172d24);
 }
 
 .ma-header-right {
@@ -612,38 +3898,41 @@ This decouples step progression, controls, spotlight banners, legends, and layou
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  max-width: 100%;
 }
 
 .ma-expression {
   font-family: var(--mm-font-num, sans-serif);
-  font-size: clamp(19px, 3.6vw, 24px);
+  font-size: clamp(18px, 3.6vw, 23px);
   font-weight: 700;
   direction: ltr;
   unicode-bidi: isolate;
-  color: var(--mm-ink, #1b3228);
+  color: var(--mm-ink, #172d24);
   background: var(--mm-surface-soft, #f3efe4);
   border: 1.5px solid var(--mm-border, #e3dcc9);
   border-radius: 13px;
-  padding: 6px 14px;
+  padding: 6px 12px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .ma-mode-btn {
-  min-height: 36px;
-  padding: 5px 11px;
-  border-radius: 11px;
+  min-height: 44px;
+  padding: 8px 13px;
+  border-radius: 12px;
   border: 1.5px solid var(--mm-border, #e3dcc9);
   background: var(--mm-surface, #fff);
-  color: var(--mm-ink-soft, #41574c);
-  font-size: 12px;
+  color: var(--mm-ink-soft, #3f554a);
+  font-size: 12.5px;
   font-weight: 700;
   box-shadow: 0 2px 0 var(--mm-border, #e3dcc9);
 }
 .ma-mode-btn:hover {
   background: var(--mm-brand-soft, #e4f4ec);
-  border-color: var(--mm-brand-border, #b4dec7);
+  border-color: var(--mm-brand-border, #add9c2);
 }
 
 .ma-legend-wrap {
@@ -653,9 +3942,9 @@ This decouples step progression, controls, spotlight banners, legends, and layou
 /* Step-by-Step Pedagogical Guide */
 .ma-guide {
   background: linear-gradient(155deg, #f6fbf8 0%, #fffdf8 100%);
-  border: 2px solid var(--mm-brand-border, #b4dec7);
-  border-radius: var(--mm-radius-lg, 20px);
-  padding: 14px 16px;
+  border: 2px solid var(--mm-brand-border, #add9c2);
+  border-radius: 18px;
+  padding: 13px;
   margin-bottom: 14px;
 }
 
@@ -663,7 +3952,7 @@ This decouples step progression, controls, spotlight banners, legends, and layou
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -672,22 +3961,26 @@ This decouples step progression, controls, spotlight banners, legends, and layou
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+  max-width: 100%;
 }
 
 .ma-step-dot {
-  min-width: 30px;
-  height: 30px;
-  padding: 0 7px;
-  border-radius: 9px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 12px;
   background: var(--mm-surface, #fff);
   border: 1.5px solid var(--mm-border, #e3dcc9);
   font-family: var(--mm-font-num, sans-serif);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-  color: var(--mm-muted, #65766c);
+  color: var(--mm-muted, #5f7167);
   display: grid;
   place-items: center;
-  transition: all 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 .ma-step-dot.done {
   background: var(--mm-quo-soft, #e2f5ec);
@@ -699,7 +3992,7 @@ This decouples step progression, controls, spotlight banners, legends, and layou
   border-color: var(--mm-brand, #1f5a45);
   color: #fff;
   box-shadow: 0 3px 0 var(--mm-brand-dark, #143d2e);
-  transform: scale(1.06);
+  transform: scale(1.04);
 }
 
 .ma-progress-label {
@@ -708,7 +4001,7 @@ This decouples step progression, controls, spotlight banners, legends, and layou
   font-weight: 700;
   color: var(--mm-brand, #1f5a45);
   background: var(--mm-brand-soft, #e4f4ec);
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: 999px;
 }
 
@@ -735,9 +4028,9 @@ This decouples step progression, controls, spotlight banners, legends, and layou
 .ma-look-banner {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  padding: 10px 13px;
+  padding: 10px 12px;
   border-radius: 13px;
   background: linear-gradient(135deg, #fff8e4, #fff1ca);
   border: 1.5px solid #f0cb72;
@@ -752,40 +4045,43 @@ This decouples step progression, controls, spotlight banners, legends, and layou
   color: #4c2d02;
 }
 .ma-look-text {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: #5c4012;
   line-height: 1.65;
+  flex: 1 1 180px;
+  min-width: 0;
 }
 .ma-look-focus {
-  margin-inline-start: auto;
   font-family: var(--mm-font-mono, monospace);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
   color: var(--mm-div, #216ca8);
   background: #fff;
   border: 1.5px solid var(--mm-div-border, #add4f5);
   border-radius: 9px;
-  padding: 2px 10px;
+  padding: 3px 10px;
   direction: ltr;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .ma-step-title {
   margin: 4px 0 4px;
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 800;
   color: var(--mm-brand, #1f5a45);
 }
 .ma-step-desc {
   margin: 0;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.85;
-  color: var(--mm-ink-soft, #41574c);
+  color: var(--mm-ink-soft, #3f554a);
 }
 
 .ma-guide-math {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   gap: 8px;
   flex-wrap: wrap;
@@ -795,46 +4091,61 @@ This decouples step progression, controls, spotlight banners, legends, and layou
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2px;
   background: #fff;
   border: 1.5px solid var(--mm-border, #e3dcc9);
-  border-radius: 11px;
-  padding: 7px 12px;
+  border-radius: 12px;
+  padding: 8px 12px;
+  max-width: 100%;
 }
 .ma-math-chip small {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
-  color: var(--mm-muted, #65766c);
+  color: var(--mm-muted, #5f7167);
 }
 .ma-math-chip strong {
   font-family: var(--mm-font-mono, monospace);
   font-size: clamp(14px, 3vw, 17px);
-  color: var(--mm-ink, #1b3228);
+  color: var(--mm-ink, #172d24);
   direction: ltr;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .ma-step-takeaway {
   margin: 0;
-  padding: 8px 11px;
-  border-radius: 10px;
+  padding: 9px 12px;
+  border-radius: 11px;
   background: var(--mm-rem-soft, #fff4dc);
   border-inline-start: 3.5px solid var(--mm-rem, #c9730c);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #6b460c;
   line-height: 1.75;
 }
 
+/* Wrapping touch-friendly controls for 320px+ */
 .ma-controls {
-  display: grid;
-  grid-template-columns: 1fr auto 1.35fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
   align-items: center;
 }
+.ma-controls .mm-btn {
+  min-height: 46px;
+}
+.ma-controls [data-ma-action="prev"],
+.ma-controls [data-ma-action="replay"] {
+  flex: 1 1 92px;
+}
+.ma-controls [data-ma-action="next"] {
+  flex: 2 1 150px;
+}
 
 .ma-step-enter {
-  animation: maStepIn 0.32s ease-out both;
+  animation: maStepIn 0.3s ease-out both;
 }
 @keyframes maStepIn {
   from {
@@ -847,14 +4158,17 @@ This decouples step progression, controls, spotlight banners, legends, and layou
   }
 }
 
+/* Isolated horizontal scroll viewport for wide math work */
 .ma-stage-viewport {
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   border: 2px solid var(--mm-border, #e3dcc9);
-  border-radius: var(--mm-radius-lg, 20px);
+  border-radius: 18px;
   background: var(--mm-surface-muted, #faf8f2);
-  padding: 16px 12px;
+  padding: 14px 10px;
 }
 
 .ma-error {
@@ -863,31 +4177,35 @@ This decouples step progression, controls, spotlight banners, legends, and layou
   background: var(--mm-over-soft, #fdebe8);
   border: 2px solid var(--mm-over-border, #efb2a9);
   color: #8f2d22;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
 }
 
-@media (max-width: 520px) {
+@media (min-width: 640px) {
   .ma-card {
-    padding: 13px;
+    padding: 18px;
+    border-radius: var(--mm-radius-xl, 24px);
   }
   .ma-guide {
-    padding: 12px;
+    padding: 15px 16px;
+    border-radius: var(--mm-radius-lg, 20px);
+  }
+  .ma-stage-viewport {
+    padding: 16px 14px;
+    border-radius: var(--mm-radius-lg, 20px);
   }
   .ma-controls {
-    grid-template-columns: 1fr auto 1.15fr;
-    gap: 6px;
+    flex-wrap: nowrap;
   }
 }
 ```
 
-#### File: `public/artifact/core/artifact-core.js`
+#### `public/artifact/core/artifact-core.js` _(modified — resets step on problem change, passes step cleanly)_
 
 ```javascript
 (() => {
   "use strict";
 
-  // Unified SVG Symbols shared across all artifacts & pages (never relies on font fallback for ÷ or ⟌)
   const MerselSymbols = {
     divisionMark(size = 20) {
       return `<svg class="mm-div-svg" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
@@ -906,15 +4224,16 @@ This decouples step progression, controls, spotlight banners, legends, and layou
     },
   };
 
+  const RESET_STEP_ATTRS = new Set([
+    "dividend",
+    "divisor",
+    "precision",
+    "rounding",
+  ]);
+
   /**
    * Reusable Educational Artifact Base Class
-   * Subclasses implement:
-   *  - computeModel()
-   *  - buildSteps(model) -> [{ title, lookText, focusValue, description, chips, takeaway, stageState }]
-   *  - renderHeaderMeta(model)
-   *  - renderLegend(model)
-   *  - renderStage(model, step, stepIndex, showFull)
-   *  - renderExtras(model, stepIndex, showFull)
+   * Animations stay strictly step-by-step on user click (Next/Prev/Dot/Replay).
    */
   class MerselArtifactBase extends HTMLElement {
     constructor() {
@@ -922,6 +4241,8 @@ This decouples step progression, controls, spotlight banners, legends, and layou
       this.activeStep = 0;
       this.showComplete = false;
       this._stepCount = 1;
+      this._triggerReplay = false;
+      this._pendingRender = false;
 
       this.addEventListener("click", (e) => {
         const actionBtn = e.target.closest("[data-ma-action]");
@@ -969,8 +4290,22 @@ This decouples step progression, controls, spotlight banners, legends, and layou
       this.render();
     }
 
-    attributeChangedCallback() {
-      if (this.isConnected) this.render();
+    attributeChangedCallback(name, oldVal, newVal) {
+      if (!this.isConnected || oldVal === newVal) return;
+      if (name === "mode") {
+        this.showComplete = newVal === "complete";
+      }
+      if (oldVal !== null && RESET_STEP_ATTRS.has(name)) {
+        this.activeStep = 0;
+        this._triggerReplay = true;
+      }
+      // Batch multiple simultaneous setAttribute calls into one render frame
+      if (this._pendingRender) return;
+      this._pendingRender = true;
+      queueMicrotask(() => {
+        this._pendingRender = false;
+        if (this.isConnected) this.render();
+      });
     }
 
     computeModel() {
@@ -1029,6 +4364,7 @@ This decouples step progression, controls, spotlight banners, legends, and layou
       const title =
         this.getAttribute("title") || model.defaultTitle || "مرجع رياضي";
       const hideGuide = this.hasAttribute("hide-guide");
+      const showFull = this.showComplete || hideGuide;
 
       const guideHTML =
         hideGuide || this.showComplete
@@ -1045,7 +4381,7 @@ This decouples step progression, controls, spotlight banners, legends, and layou
                       : idx < this.activeStep
                         ? "done"
                         : "";
-                  return `<button type="button" class="ma-step-dot ${cls}" data-ma-step="${idx}" aria-label="الخطوة ${idx + 1}">${idx + 1}</button>`;
+                  return `<button type="button" class="ma-step-dot ${cls}" data-ma-step="${idx}" aria-label="الخطوة ${idx + 1}" aria-selected="${idx === this.activeStep}">${idx + 1}</button>`;
                 })
                 .join("")}
             </div>
@@ -1095,14 +4431,14 @@ This decouples step progression, controls, spotlight banners, legends, and layou
           <header class="ma-header">
             <div class="ma-title-group">
               <div class="ma-icon-badge">${this.renderIcon()}</div>
-              <div>
+              <div style="min-width:0">
                 <span class="ma-kicker">${kicker}</span>
                 <h3>${title}</h3>
               </div>
             </div>
             <div class="ma-header-right">
               ${this.renderHeaderMeta(model)}
-              ${!hideGuide ? `<button type="button" class="ma-mode-btn" data-ma-action="toggle-mode">${this.showComplete ? "🎯 الوضع التفاعلي خطوة بخطوة" : "📄 عرض الحل كاملاً"}</button>` : ""}
+              ${!hideGuide ? `<button type="button" class="ma-mode-btn" data-ma-action="toggle-mode">${this.showComplete ? "🎯 خطوة بخطوة" : "📄 الحل كاملاً"}</button>` : ""}
             </div>
           </header>
 
@@ -1111,10 +4447,10 @@ This decouples step progression, controls, spotlight banners, legends, and layou
           ${guideHTML}
 
           <div class="ma-stage-viewport" tabindex="0">
-            ${this.renderStage(model, step, this.activeStep, this.showComplete || hideGuide)}
+            ${this.renderStage(model, step, this.activeStep, showFull)}
           </div>
 
-          ${this.renderExtras(model, this.activeStep, this.showComplete || hideGuide)}
+          ${this.renderExtras(model, this.activeStep, showFull, step)}
         </section>`;
 
       this._triggerReplay = false;
@@ -1128,254 +4464,14 @@ This decouples step progression, controls, spotlight banners, legends, and layou
 
 ---
 
-### D. Pure Long-Division Math Engine + Tests
+### 5. Long-Division Artifact & Reference Page (`public/artifact/long-division/`)
 
-#### File: `public/artifact/long-division/assets/division-math.js`
-
-```javascript
-(function (root, factory) {
-  const api = factory();
-  if (typeof module === "object" && module.exports) {
-    module.exports = api;
-  } else {
-    root.MerselDivisionMath = api;
-  }
-})(typeof globalThis !== "undefined" ? globalThis : window, function () {
-  "use strict";
-
-  const DIGITS = /^\d+$/;
-
-  function clamp(v, min, max) {
-    return Math.max(min, Math.min(max, v));
-  }
-
-  function solve(
-    dividendInput,
-    divisorInput,
-    precisionInput = 0,
-    roundingInput = "down",
-  ) {
-    const rawA = String(dividendInput ?? "").trim();
-    const rawB = String(divisorInput ?? "").trim();
-
-    if (!DIGITS.test(rawA) || !DIGITS.test(rawB)) {
-      return { error: "اكتب المقسوم والمقسوم عليه بأرقام صحيحة غير سالبة." };
-    }
-
-    const aClean = rawA.replace(/^0+(?=\d)/, "") || "0";
-    const bClean = rawB.replace(/^0+(?=\d)/, "") || "0";
-    const dividend = BigInt(aClean);
-    const divisor = BigInt(bClean);
-
-    if (divisor === 0n) {
-      return {
-        error: "لا يمكن القسمة على صفر. اختر مقسوماً عليه أكبر من صفر.",
-      };
-    }
-
-    const precision = clamp(
-      Number.parseInt(String(precisionInput || 0), 10) || 0,
-      0,
-      12,
-    );
-    const rounding = ["down", "nearest", "up"].includes(roundingInput)
-      ? roundingInput
-      : "down";
-
-    const digits = dividend.toString();
-    let remainder = 0n;
-    let started = false;
-    let skipped = "";
-    const intSteps = [];
-    let quotientDigits = "";
-
-    for (let index = 0; index < digits.length; index++) {
-      const digit = BigInt(digits[index]);
-      const before = remainder;
-      const current = before * 10n + digit;
-
-      if (!started && current < divisor) {
-        remainder = current;
-        skipped += digits[index];
-        continue;
-      }
-
-      started = true;
-      const quotientDigit = current / divisor;
-      const product = quotientDigit * divisor;
-      remainder = current - product;
-
-      const currentText = current.toString().padStart(index + 1, "0");
-      const start = index - currentText.length + 1;
-
-      intSteps.push({
-        stepNumber: intSteps.length + 1,
-        index,
-        broughtDigit: index > 0 ? digits[index] : null,
-        fromSkipped: intSteps.length === 0 ? skipped : "",
-        currentNum: current,
-        currentText,
-        start,
-        quotientDigit: quotientDigit.toString(),
-        productNum: product,
-        productText: product.toString().padStart(currentText.length, "0"),
-        remainderNum: remainder,
-        remainderText: remainder.toString().padStart(currentText.length, "0"),
-        nextDigit: index + 1 < digits.length ? digits[index + 1] : null,
-      });
-      quotientDigits += quotientDigit.toString();
-    }
-
-    const integerQuotient = quotientDigits.replace(/^0+(?=\d)/, "") || "0";
-    const integerRemainder = remainder;
-
-    const decimalSteps = [];
-    const decimalDigits = [];
-    let remainderAtPrecision = integerRemainder;
-
-    for (let place = 0; place < precision; place++) {
-      const before = remainder;
-      const current = before * 10n;
-      const quotientDigit = current / divisor;
-      const product = quotientDigit * divisor;
-      remainder = current - product;
-      decimalDigits.push(quotientDigit.toString());
-      decimalSteps.push({
-        place: place + 1,
-        before: before.toString(),
-        current: current.toString(),
-        product: product.toString(),
-        quotientDigit: quotientDigit.toString(),
-        remainder: remainder.toString(),
-      });
-      if (place === precision - 1) remainderAtPrecision = remainder;
-    }
-
-    const fraction = decimalDigits.join("");
-    const quotientPlain = precision
-      ? `${integerQuotient}.${fraction}`
-      : integerQuotient;
-    const scaled = 10n ** BigInt(precision);
-    const scaledQuotient =
-      BigInt(integerQuotient) * scaled + (fraction ? BigInt(fraction) : 0n);
-
-    let displayedScaled = scaledQuotient;
-    let roundingNote = "";
-    if (precision && rounding === "nearest" && remainderAtPrecision > 0n) {
-      if ((remainderAtPrecision * 10n) / divisor >= 5n) displayedScaled += 1n;
-      roundingNote = `ننظر إلى المنزلة التالية لتحديد التقريب لأقرب ${precision} منازل عشرية.`;
-    } else if (precision && rounding === "up" && remainderAtPrecision > 0n) {
-      displayedScaled += 1n;
-      roundingNote = `قرّبنا للأعلى عند ${precision} منازل عشرية.`;
-    } else if (precision && rounding === "down") {
-      roundingNote = `اكتفينا بأول ${precision} منازل دون رفع آخر رقم.`;
-    }
-
-    const quotientDisplay = precision
-      ? `${(displayedScaled / scaled).toString()}.${(displayedScaled % scaled).toString().padStart(precision, "0")}`
-      : integerQuotient;
-
-    const verificationEquation = precision
-      ? `${(dividend * scaled).toString()} = (${divisor.toString()} × ${scaledQuotient.toString()}) + ${remainderAtPrecision.toString()}`
-      : `${dividend.toString()} = (${divisor.toString()} × ${integerQuotient}) + ${integerRemainder.toString()}`;
-
-    const multiples = Array.from({ length: 10 }, (_, i) => ({
-      factor: i + 1,
-      value: (divisor * BigInt(i + 1)).toString(),
-    }));
-
-    return {
-      aText: aClean,
-      bText: bClean,
-      dividend,
-      divisor,
-      digits,
-      columns: digits.length,
-      skipped,
-      intSteps,
-      integerQuotient,
-      integerRemainder,
-      precision,
-      rounding,
-      decimalSteps,
-      fraction,
-      quotientPlain,
-      quotientDisplay,
-      remainderAtPrecision,
-      roundingNote,
-      verificationEquation,
-      multiples,
-      defaultTitle: "القسمة المطوّلة",
-    };
-  }
-
-  return { solve };
-});
-```
-
-#### File: `tests/artifacts/long-division.test.mjs`
-
-```javascript
-import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
-const DivisionMath = require("../../public/artifact/long-division/assets/division-math.js");
-
-// 1. Standard integer division with remainder
-{
-  const res = DivisionMath.solve("578", "5");
-  assert.equal(res.integerQuotient, "115");
-  assert.equal(res.integerRemainder, 3n);
-  assert.equal(res.intSteps.length, 3);
-  assert.equal(res.intSteps[2].currentNum, 28n);
-}
-
-// 2. Large dividend with 0 in quotient
-{
-  const res = DivisionMath.solve("19879", "18");
-  assert.equal(res.integerQuotient, "1104");
-  assert.equal(res.integerRemainder, 7n);
-  assert.equal(res.intSteps.map((s) => s.quotientDigit).join(""), "1104");
-}
-
-// 3. Decimal expansion + rounding nearest
-{
-  const res = DivisionMath.solve("29", "7", 3, "nearest");
-  assert.equal(res.quotientPlain, "4.142");
-  assert.equal(res.quotientDisplay, "4.143");
-  assert.equal(res.decimalSteps.length, 3);
-}
-
-// 4. Dividend smaller than divisor
-{
-  const res = DivisionMath.solve("3", "8");
-  assert.equal(res.integerQuotient, "0");
-  assert.equal(res.integerRemainder, 3n);
-  assert.equal(res.intSteps.length, 0);
-}
-
-// 5. Division by zero blocked
-{
-  const res = DivisionMath.solve("12", "0");
-  assert.ok(res.error);
-}
-
-console.log("All long-division math tests passed.");
-```
-
----
-
-### E. Upgraded Step-by-Step Long-Division Artifact
-
-Now clicking **التالي** dynamically reveals the steps inside the actual written division grid, highlights the working digits, animates the active quotient digit, highlights the brought-down digit, illuminates the active multiple in the multiples grid, and steps through decimal places when `precision > 0`!
-
-#### File: `public/artifact/long-division/assets/long-division.css`
+#### `public/artifact/long-division/assets/long-division.css` _(modified — mobile-first)_
 
 ```css
 /* ==========================================================================
-   Long Division Artifact — Grid Layout & Step Spotlights
-   Inherits colors, typography & shell from mersel-ui.css + artifact-core.css
+   Long Division Artifact — Mobile-First Grid Layout & Step Spotlights
+   Inherits tokens & shell from mersel-ui.css + artifact-core.css
    ========================================================================== */
 division-artifact {
   display: block;
@@ -1388,10 +4484,10 @@ division-artifact {
   width: max-content;
   min-width: 100%;
   display: grid;
-  grid-template-columns: max-content 3px minmax(136px, max-content);
+  grid-template-columns: max-content 3px minmax(108px, max-content);
   align-items: stretch;
   justify-content: center;
-  gap: 16px;
+  gap: 10px;
   direction: ltr;
 }
 
@@ -1408,7 +4504,7 @@ division-artifact {
   text-align: right;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--mm-muted, #65766c);
+  color: var(--mm-muted, #5f7167);
   margin: 0 0 8px;
   width: 100%;
 }
@@ -1425,9 +4521,9 @@ division-artifact {
 .da-row {
   direction: ltr;
   display: grid;
-  grid-template-columns: 1.35rem repeat(var(--cols), 1.8rem);
+  grid-template-columns: 1.05rem repeat(var(--cols), 1.5rem);
   align-items: center;
-  min-height: 2.35rem;
+  min-height: 2.05rem;
   width: max-content;
   border-radius: 9px;
   transition: background 0.2s ease;
@@ -1442,7 +4538,7 @@ division-artifact {
   grid-row: 1;
   text-align: center;
   font-family: var(--mm-font-mono, monospace);
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1.35;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1451,7 +4547,7 @@ division-artifact {
 
 .da-original .da-digit {
   color: var(--mm-div, #216ca8);
-  font-size: 26px;
+  font-size: 22px;
 }
 .da-original .da-digit.is-focus {
   background: #fff2c4;
@@ -1469,12 +4565,12 @@ division-artifact {
   place-items: center;
   font-family: var(--mm-font-mono, monospace);
   color: var(--mm-over, #cf483a);
-  font-size: 21px;
+  font-size: 19px;
   font-weight: 800;
 }
 
 .da-subtract .da-digit {
-  color: var(--mm-ink-soft, #41574c);
+  color: var(--mm-ink-soft, #3f554a);
 }
 .da-brought .da-digit {
   color: var(--mm-div, #216ca8);
@@ -1503,19 +4599,20 @@ division-artifact {
 
 .da-work-note {
   direction: rtl;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: #6b4e16;
   background: var(--mm-rem-soft, #fff4dc);
   border-inline-start: 3px solid var(--mm-rem, #c9730c);
-  padding: 7px 11px;
+  padding: 8px 11px;
   margin: 6px 0;
-  border-radius: 8px;
+  border-radius: 9px;
+  max-width: 100%;
 }
 
 .da-wall {
   width: 3px;
-  background: var(--mm-ink, #1b3228);
+  background: var(--mm-ink, #172d24);
   border-radius: 4px;
   min-height: 100%;
 }
@@ -1524,7 +4621,7 @@ division-artifact {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  min-width: 136px;
+  min-width: 108px;
   padding-top: 8px;
   text-align: center;
 }
@@ -1539,14 +4636,14 @@ division-artifact {
 
 .da-answer-label {
   font-size: 11.5px;
-  color: var(--mm-muted, #65766c);
+  color: var(--mm-muted, #5f7167);
   font-weight: 700;
 }
 
 .da-divisor,
 .da-quotient {
   font-family: var(--mm-font-mono, monospace);
-  font-size: clamp(24px, 3.8vw, 33px);
+  font-size: clamp(22px, 3.8vw, 32px);
   line-height: 1.3;
   font-weight: 800;
   direction: ltr;
@@ -1577,7 +4674,7 @@ division-artifact {
 
 .da-house-rule {
   height: 2.5px;
-  background: var(--mm-ink, #1b3228);
+  background: var(--mm-ink, #172d24);
   width: 100%;
   margin: 6px 0;
 }
@@ -1592,23 +4689,24 @@ division-artifact {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px 14px;
+  gap: 8px 12px;
   flex-wrap: wrap;
   text-align: center;
 }
 .da-result-label,
 .da-identity-label {
   font-size: 11.5px;
-  color: var(--mm-muted, #65766c);
+  color: var(--mm-muted, #5f7167);
   font-weight: 700;
   width: 100%;
 }
 .da-result-equation {
   font-family: var(--mm-font-mono, monospace);
-  font-size: clamp(19px, 3.8vw, 25px);
+  font-size: clamp(18px, 3.8vw, 24px);
   font-weight: 800;
   direction: ltr;
   color: var(--mm-brand, #1f5a45);
+  overflow-wrap: anywhere;
 }
 .da-remainder-pill {
   background: var(--mm-rem-soft, #fff4dc);
@@ -1621,8 +4719,8 @@ division-artifact {
 }
 .da-result-sub {
   width: 100%;
-  font-size: 11.5px;
-  color: var(--mm-ink-soft, #41574c);
+  font-size: 12px;
+  color: var(--mm-ink-soft, #3f554a);
   font-weight: 600;
 }
 
@@ -1640,13 +4738,15 @@ division-artifact {
 }
 .da-identity strong {
   font-family: var(--mm-font-mono, monospace);
-  font-size: clamp(15px, 3.2vw, 20px);
+  font-size: clamp(14px, 3.2vw, 19px);
   direction: ltr;
-  color: var(--mm-ink, #1b3228);
+  color: var(--mm-ink, #172d24);
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 .da-identity small {
   font-size: 11.5px;
-  color: var(--mm-muted, #65766c);
+  color: var(--mm-muted, #5f7167);
 }
 
 .da-decimal-panel,
@@ -1665,13 +4765,13 @@ division-artifact {
 }
 .da-decimal-panel > p {
   font-size: 12px;
-  color: var(--mm-muted, #65766c);
+  color: var(--mm-muted, #5f7167);
   margin: 0 0 10px;
 }
 
 .da-decimal-steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 8px;
 }
 .da-decimal-row {
@@ -1683,7 +4783,8 @@ division-artifact {
   flex-direction: column;
   gap: 3px;
   font-size: 11.5px;
-  color: var(--mm-ink-soft, #41574c);
+  color: var(--mm-ink-soft, #3f554a);
+  min-width: 0;
 }
 .da-decimal-row.is-active {
   border-color: var(--mm-gold, #f4b93b);
@@ -1693,18 +4794,20 @@ division-artifact {
 .da-decimal-row strong {
   font-family: var(--mm-font-mono, monospace);
   direction: ltr;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--mm-brand, #1f5a45);
   text-align: center;
+  overflow-wrap: anywhere;
 }
 .da-decimal-rem {
   color: var(--mm-rem, #c9730c);
   font-weight: 800;
 }
 
+/* Mobile-first multiples grid: 2 cols on phones -> 5 cols on tablets/desktop */
 .da-multiples-row {
   display: grid;
-  grid-template-columns: repeat(5, minmax(74px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
 }
 .da-multiple {
@@ -1713,8 +4816,9 @@ division-artifact {
   align-items: center;
   border: 1.5px solid var(--mm-border, #e3dcc9);
   background: var(--mm-surface, #fff);
-  padding: 7px 6px;
+  padding: 8px 6px;
   border-radius: 10px;
+  min-width: 0;
 }
 .da-multiple.is-used {
   background: var(--mm-quo-soft, #e2f5ec);
@@ -1726,40 +4830,44 @@ division-artifact {
   font-family: var(--mm-font-mono, monospace);
   direction: ltr;
   font-size: 11px;
-  color: var(--mm-muted, #65766c);
+  color: var(--mm-muted, #5f7167);
 }
 .da-multiple b {
   font-family: var(--mm-font-mono, monospace);
   direction: ltr;
   font-size: 15px;
-  color: var(--mm-ink, #1b3228);
+  color: var(--mm-ink, #172d24);
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 520px) {
+@media (min-width: 560px) {
   .da-operation {
-    gap: 10px;
-    grid-template-columns: max-content 3px minmax(108px, max-content);
+    gap: 16px;
+    grid-template-columns: max-content 3px minmax(136px, max-content);
   }
   .da-answer-house {
-    min-width: 108px;
+    min-width: 136px;
   }
   .da-row {
-    grid-template-columns: 1.05rem repeat(var(--cols), 1.45rem);
-    min-height: 2rem;
+    grid-template-columns: 1.35rem repeat(var(--cols), 1.8rem);
+    min-height: 2.35rem;
   }
   .da-digit {
-    font-size: 20px;
+    font-size: 24px;
   }
   .da-original .da-digit {
-    font-size: 22px;
+    font-size: 26px;
+  }
+  .da-sign {
+    font-size: 21px;
   }
   .da-multiples-row {
-    grid-template-columns: repeat(2, minmax(70px, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 ```
 
-#### File: `public/artifact/long-division/assets/long-division.js`
+#### `public/artifact/long-division/assets/long-division.js` _(modified — fixes `"ready."` bug & avoids duplicate `buildSteps`)_
 
 ```javascript
 (() => {
@@ -1847,7 +4955,6 @@ division-artifact {
     buildSteps(m) {
       const steps = [];
 
-      // Step 0: Setup & First Glance
       const firstTarget = m.intSteps[0]
         ? m.intSteps[0].currentNum.toString()
         : m.aText;
@@ -1869,13 +4976,12 @@ division-artifact {
           "نبدأ دائماً من أعلى قيمة مكانية (أقصى اليسار) ثم ننتقل رقماً تلو الآخر نحو اليمين.",
       });
 
-      // Steps 1..K: Integer steps
       m.intSteps.forEach((st, idx) => {
         const isLastInt = idx === m.intSteps.length - 1;
         const tooSmall = st.quotientDigit === "0";
         const nextAction =
           st.nextDigit !== null
-            ? `بقي لدينا <b class="mm-num">${st.remainderNum.toString()}</b>، وفي الخطوة التالية ننزل الرقم <b class="c-div mm-num">${st.nextDigit}</b> ليصبح العدد الجديد ready.`
+            ? `بقي لدينا <b class="mm-num">${st.remainderNum.toString()}</b>، وفي الخطوة التالية ننزل الرقم <b class="c-div mm-num">${st.nextDigit}</b> لمتابعة القسمة.`
             : m.precision > 0
               ? `انتهت الأرقام الصحيحة وبقي <b class="mm-num">${st.remainderNum.toString()}</b>. نضع الفاصلة العشرية ونواصل!`
               : `انتهت كل أرقام المقسوم! الباقي النهائي هو <b class="c-rem mm-num">${st.remainderNum.toString()}</b> (أصغر من ${m.bText}).`;
@@ -1909,11 +5015,10 @@ division-artifact {
           takeaway:
             isLastInt && m.precision === 0
               ? `اكتملت القسمة الصحيحة: الحاصل <b class="c-quo mm-num">${m.integerQuotient}</b> والباقي <b class="c-rem mm-num">${m.integerRemainder}</b>.`
-              : nextAction.replace("ready", ""),
+              : nextAction,
         });
       });
 
-      // Handle dividend < divisor (0 integer steps)
       if (m.intSteps.length === 0) {
         steps.push({
           type: "too-small",
@@ -1931,7 +5036,6 @@ division-artifact {
         });
       }
 
-      // Decimal steps
       m.decimalSteps.forEach((ds, dIdx) => {
         steps.push({
           type: "dec-step",
@@ -1954,7 +5058,6 @@ division-artifact {
         });
       });
 
-      // Final summary & verification step (if multi-step)
       if (steps.length > 1) {
         steps.push({
           type: "verify",
@@ -1974,7 +5077,7 @@ division-artifact {
       return steps;
     }
 
-    renderStage(m, step, stepIdx, showFull) {
+    renderStage(m, step, _stepIdx, showFull) {
       const revealInt = showFull
         ? m.intSteps.length
         : (step.revealIntCount ?? 0);
@@ -1986,7 +5089,6 @@ division-artifact {
       const showFinalRem =
         revealInt === m.intSteps.length && m.intSteps.length > 0;
 
-      // Highlight digits in the top dividend row
       const focusIdx = activeIntIdx >= 0 ? m.intSteps[activeIntIdx].index : -1;
       const workRows = [
         rowHTML(
@@ -2047,7 +5149,6 @@ division-artifact {
             ),
           );
         } else {
-          // Partial remainder revealed at current step before next digit drops
           workRows.push(
             rowHTML(
               st.remainderText,
@@ -2065,7 +5166,6 @@ division-artifact {
         );
       }
 
-      // Build progressive quotient display
       const fullIntQ = m.integerQuotient;
       const revealedIntDigits =
         m.intSteps.length === 0
@@ -2123,9 +5223,8 @@ division-artifact {
         </div>`;
     }
 
-    renderExtras(m, stepIdx, showFull) {
-      const steps = this.buildSteps(m);
-      const curStep = steps[stepIdx] || {};
+    renderExtras(m, _stepIdx, showFull, passedStep) {
+      const curStep = passedStep || {};
       const revealDec = showFull
         ? m.decimalSteps.length
         : (curStep.revealDecCount ?? 0);
@@ -2204,15 +5303,24 @@ division-artifact {
 })();
 ```
 
-#### File: `public/artifact/long-division/index.html`
+#### `public/artifact/long-division/index.html` _(modified — unified PWA, mobile-first playground & bottom nav)_
 
-```html
+````html
 <!doctype html>
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>القسمة المطوّلة — المرجع التفاعلي | Mersel Math</title>
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1f5a45" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Mersel Math" />
+    <title>مختبر القسمة المطوّلة | Mersel Math</title>
+    <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2226,6 +5334,7 @@ division-artifact {
       rel="stylesheet"
       href="/artifact/long-division/assets/long-division.css"
     />
+    <script src="/pwa/mersel-pwa.js" defer></script>
     <script src="/artifact/core/artifact-core.js" defer></script>
     <script
       src="/artifact/long-division/assets/division-math.js"
@@ -2238,26 +5347,31 @@ division-artifact {
     <style>
       .ref-main {
         max-width: 980px;
-        margin: auto;
-        padding: 20px 16px 80px;
+        margin: 0 auto;
+        padding: 16px max(12px, env(safe-area-inset-right)) 24px
+          max(12px, env(safe-area-inset-left));
       }
       .ref-hero {
         display: flex;
-        align-items: center;
-        gap: 16px;
-        flex-wrap: wrap;
-        background: linear-gradient(145deg, #e4f4eb 0%, #fdf4dd 100%);
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+        background: linear-gradient(
+          145deg,
+          var(--mm-wave-mint) 0%,
+          var(--mm-wave-lavender) 100%
+        );
         border: 2px solid #d5e2d5;
-        border-radius: 26px;
-        padding: 22px;
+        border-radius: 24px;
+        padding: 18px 16px;
         box-shadow: var(--mm-shadow-card);
-        margin-bottom: 24px;
+        margin-bottom: 20px;
       }
       .ref-symbol {
-        width: 66px;
-        height: 66px;
-        flex: 0 0 66px;
-        border-radius: 20px;
+        width: 58px;
+        height: 58px;
+        flex: 0 0 58px;
+        border-radius: 18px;
         background: var(--mm-brand);
         color: #fff;
         display: grid;
@@ -2265,45 +5379,46 @@ division-artifact {
         box-shadow: 0 4px 0 var(--mm-brand-dark);
       }
       .ref-hero h1 {
-        margin: 4px 0;
-        font-size: clamp(21px, 4vw, 29px);
+        margin: 6px 0 4px;
+        font-size: clamp(20px, 4.2vw, 28px);
+        line-height: 1.3;
         color: var(--mm-brand);
       }
       .ref-hero p {
         margin: 0;
         font-size: 13.5px;
-        line-height: 1.85;
+        line-height: 1.8;
         color: var(--mm-ink-soft);
       }
       .ref-example {
-        margin: 22px 0 30px;
+        margin: 22px 0 28px;
       }
       .ref-example-head {
         display: flex;
         align-items: baseline;
         justify-content: space-between;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 6px;
         margin-bottom: 8px;
       }
       .ref-example-head h2 {
         margin: 0;
-        font-size: 18px;
+        font-size: 17px;
         color: var(--mm-ink);
       }
       .ref-example-head p {
         margin: 0;
-        font-size: 13px;
+        font-size: 12.5px;
         color: var(--mm-muted);
         font-weight: 600;
       }
       .ref-playground {
-        margin-bottom: 26px;
+        margin-bottom: 24px;
       }
       .pg-controls {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
         align-items: end;
       }
       .pg-field {
@@ -2312,18 +5427,43 @@ division-artifact {
         font-size: 12.5px;
         font-weight: 700;
         color: var(--mm-ink-soft);
+        min-width: 0;
       }
       .pg-field input,
       .pg-field select {
-        height: 42px;
+        width: 100%;
+        min-width: 0;
+        height: 46px;
         padding: 0 12px;
-        border-radius: 12px;
+        border-radius: 13px;
         border: 2px solid var(--mm-border);
         background: #fff;
         font-family: var(--mm-font-num);
         font-size: 17px;
         font-weight: 700;
         direction: ltr;
+        text-align: center;
+      }
+      .pg-apply-btn {
+        grid-column: 1 / -1;
+        width: 100%;
+      }
+      @media (min-width: 640px) {
+        .ref-main {
+          padding: 22px 20px 32px;
+        }
+        .ref-hero {
+          flex-direction: row;
+          align-items: center;
+          padding: 22px;
+        }
+        .pg-controls {
+          grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+        }
+        .pg-apply-btn {
+          grid-column: auto;
+          width: auto;
+        }
       }
     </style>
   </head>
@@ -2334,24 +5474,41 @@ division-artifact {
           <div class="mm-brand-mark">
             <img src="/assets/brand-mark.svg" alt="Mersel Math" />
           </div>
-          <div>
+          <div class="mm-brand-text">
             <b>Mersel Math</b>
-            <small>المرجع التفاعلي للقسمة المطوّلة</small>
+            <small>مختبر القسمة المطوّلة</small>
           </div>
         </a>
         <div class="mm-top-actions">
-          <a class="mm-pill mm-pill-soft" href="/lessons/division/">
-            <span>درس القسمة</span>
+          <a
+            class="mm-pill mm-pill-soft"
+            href="/lessons/division/"
+            aria-label="درس القسمة"
+          >
+            <span aria-hidden="true">📘</span>
+            <span class="mm-pill-label">درس القسمة</span>
           </a>
-          <a class="mm-pill" href="/">كل الوحدات</a>
+          <button
+            class="mm-pill mm-pill-brand"
+            id="installBtn"
+            type="button"
+            aria-label="تثبيت التطبيق"
+          >
+            <span aria-hidden="true">📲</span>
+            <span class="mm-pill-label">ثبّت</span>
+          </button>
         </div>
       </div>
     </header>
 
+    <div class="mm-offline-chip" id="offlineBadge" role="status">
+      ✓ تعمل الآن بدون إنترنت
+    </div>
+
     <main class="ref-main">
       <section class="ref-hero">
         <div class="ref-symbol" aria-hidden="true">
-          <svg width="38" height="38" viewBox="0 0 24 24">
+          <svg width="34" height="34" viewBox="0 0 24 24">
             <path
               d="M9 5V17.5C9 18.9 7.8 20 6.5 20M9 5H20"
               fill="none"
@@ -2371,33 +5528,51 @@ division-artifact {
             <circle cx="15" cy="18.3" r="1.6" fill="#f4b93b" />
           </svg>
         </div>
-        <div>
-          <span class="mm-badge">نموذج رياضي قابل لإعادة الاستخدام</span>
+        <div style="min-width:0">
+          <span class="mm-badge">أداة مرجعية · وحدة الحساب</span>
           <h1>القسمة المطوّلة — المرجع التفاعلي</h1>
           <p>
-            تتبّع كل خطوة في القسمة المطوّلة يدوياً: تحديد الجزء المقسوم، اختيار
-            المضاعف، الطرح، تنزيل الرقم التالي، والأرقام العشرية.
+            تتبّع كل خطوة في القسمة المطوّلة عند ضغط <strong>التالي</strong>:
+            تحديد الجزء المقسوم، اختيار المضاعف، الطرح، تنزيل الرقم، والأرقام
+            العشرية.
           </p>
         </div>
       </section>
 
-      <!-- Interactive Live Customizer -->
       <section class="mm-card ref-playground">
-        <h2 style="margin:0 0 10px;font-size:17px">
+        <h2 style="margin:0 0 12px;font-size:17px">
           جرّب أي عملية قسمة مطوّلة
         </h2>
         <div class="pg-controls">
           <label class="pg-field"
             >المقسوم
-            <input id="pgA" type="number" value="578" min="0" max="999999"
+            <input
+              id="pgA"
+              type="number"
+              value="578"
+              min="0"
+              max="999999"
+              inputmode="numeric"
           /></label>
           <label class="pg-field"
             >المقسوم عليه
-            <input id="pgB" type="number" value="5" min="1" max="999"
+            <input
+              id="pgB"
+              type="number"
+              value="5"
+              min="1"
+              max="999"
+              inputmode="numeric"
           /></label>
           <label class="pg-field"
             >منازل عشرية
-            <input id="pgP" type="number" value="0" min="0" max="6"
+            <input
+              id="pgP"
+              type="number"
+              value="0"
+              min="0"
+              max="6"
+              inputmode="numeric"
           /></label>
           <label class="pg-field"
             >التقريب
@@ -2410,9 +5585,9 @@ division-artifact {
           <button
             type="button"
             id="pgApply"
-            class="mm-btn mm-btn-primary mm-btn-sm"
+            class="mm-btn mm-btn-primary pg-apply-btn"
           >
-            تحديث النموذج
+            تحديث
           </button>
         </div>
         <div style="margin-top:14px">
@@ -2422,6 +5597,7 @@ division-artifact {
             divisor="5"
             precision="0"
             show-multiples
+            kicker="Mersel Math · الحساب"
             title="مختبر القسمة المطوّلة"
           ></division-artifact>
         </div>
@@ -2436,6 +5612,7 @@ division-artifact {
           dividend="19879"
           divisor="18"
           show-multiples
+          kicker="مثال تطبيقي"
           title="صفر داخل الحاصل"
         ></division-artifact>
       </section>
@@ -2453,577 +5630,61 @@ division-artifact {
           precision="3"
           rounding="nearest"
           show-multiples
+          kicker="مثال تطبيقي"
           title="القسمة العشرية والتقريب"
         ></division-artifact>
       </section>
     </main>
 
     <footer class="mm-footer">
-      <b>Mersel Math</b> · نظام النماذج الرياضية التفاعلية القابلة لإعادة
-      الاستخدام
+      <b>Mersel Math</b> · منصّة تعلّم الرياضيات بالفهم والرؤية
     </footer>
 
+    <nav class="mm-bottom-nav" aria-label="التنقل الرئيسي">
+      <a href="/" class="mm-bnav-item">
+        <span class="ico">🏠</span><span>الرئيسية</span>
+      </a>
+      <a href="/#topics" class="mm-bnav-item">
+        <span class="ico">🧩</span><span>المواضيع</span>
+      </a>
+      <a href="/lessons/division/" class="mm-bnav-item">
+        <span class="ico">📘</span><span>درس القسمة</span>
+      </a>
+      <a href="/artifact/long-division/" class="mm-bnav-item active">
+        <span class="ico">📐</span><span>المرجع</span>
+      </a>
+    </nav>
+
     <script>
-      document.getElementById("pgApply").addEventListener("click", () => {
-        const art = document.getElementById("pgArtifact");
-        art.activeStep = 0;
-        art.setAttribute(
-          "dividend",
-          document.getElementById("pgA").value || "0",
-        );
-        art.setAttribute(
-          "divisor",
-          document.getElementById("pgB").value || "1",
-        );
-        art.setAttribute(
-          "precision",
-          document.getElementById("pgP").value || "0",
-        );
-        art.setAttribute(
-          "rounding",
-          document.getElementById("pgR").value || "down",
-        );
-      });
+            document.getElementContinuing directly from the closing `<script>` of `public/artifact/long-division/index.html`, followed by the complete updated `public/lessons/division/` files and a quick verification checklist.
+
+      #### `public/artifact/long-division/index.html` *(continuation — replace from `<script>` to EOF)*
+      ```html
+          <script>
+            document.getElementById("pgApply").addEventListener("click", () => {
+              const art = document.getElementById("pgArtifact");
+              const rawA = document.getElementById("pgA").value || "0";
+              const rawB = document.getElementById("pgB").value || "1";
+              const rawP = document.getElementById("pgP").value || "0";
+              const rawR = document.getElementById("pgR").value || "down";
+
+              // Attribute batching in artifact-core.js resets activeStep to 0 cleanly
+              art.setAttribute("dividend", rawA);
+              art.setAttribute("divisor", rawB);
+              art.setAttribute("precision", rawP);
+              art.setAttribute("rounding", rawR);
+              window.MerselProgress?.setRecentModule?.("long-division-ref");
+            });
     </script>
   </body>
 </html>
-```
-
-_(Notice `public/artifact/long-division/assets/reference.css` is now obsolete and can be deleted because `mersel-ui.css` + `artifact-core.css` provide the shared design system.)_
+````
 
 ---
 
-### F. Unified Landing / Platform Hub (`index.html`, `src/styles.css`, `src/main.tsx`)
+### 6. Interactive Division Lesson (`public/lessons/division/`)
 
-Now the landing hub speaks the **exact same visual language** as the lesson and artifacts (dot-grid warm background, tactile cards & buttons, unified SVG division emblems, Western digits `0–9`, embedded live `<division-artifact>` preview, and clean routing into `/lessons/division/` and `/artifact/long-division/`).
-
-#### File: `index.html`
-
-```html
-<!doctype html>
-<html lang="ar" dir="rtl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#1f5a45" />
-    <meta
-      name="description"
-      content="Mersel Math — منصة تعليمية تفاعلية لفهم الرياضيات عبر الخطوات المرئية والنماذج التفاعلية."
-    />
-    <link rel="manifest" href="/manifest.json" />
-    <link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="/design-system/mersel-ui.css" />
-    <title>Mersel Math — تعلّم الرياضيات بالفهم</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
-```
-
-#### File: `src/styles.css`
-
-```css
-/* Hub page layout consuming the unified Mersel UI tokens from /design-system/mersel-ui.css */
-.hub-shell {
-  min-height: 100vh;
-}
-
-.hub-main {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 24px 18px 80px;
-}
-
-.hub-hero {
-  background: linear-gradient(145deg, #e4f4eb 0%, #fdf4dd 100%);
-  border: 2px solid #d4e2d4;
-  border-radius: 28px;
-  padding: 32px 28px;
-  box-shadow: var(--mm-shadow-card);
-  display: grid;
-  grid-template-columns: 1.25fr 0.95fr;
-  gap: 22px;
-  align-items: center;
-}
-
-.hub-hero h1 {
-  margin: 10px 0;
-  font-size: clamp(28px, 4.5vw, 42px);
-  line-height: 1.28;
-  color: var(--mm-brand);
-}
-.hub-hero h1 em {
-  font-style: normal;
-  color: var(--mm-rem);
-}
-.hub-hero p {
-  margin: 0 0 18px;
-  font-size: 14.5px;
-  line-height: 1.9;
-  color: var(--mm-ink-soft);
-  max-width: 520px;
-}
-
-.hub-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-}
-
-.hub-preview-card {
-  background: var(--mm-surface);
-  border: 2px solid var(--mm-border);
-  border-radius: 24px;
-  padding: 20px 16px;
-  box-shadow: 0 6px 0 #d5e0d4;
-  text-align: center;
-}
-
-.hub-eq-tiles {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  direction: ltr;
-  font-family: var(--mm-font-num);
-  font-size: clamp(32px, 5vw, 44px);
-  font-weight: 700;
-}
-
-.hub-tile {
-  min-width: 56px;
-  padding: 9px 12px;
-  border-radius: 16px;
-  border: 2px solid transparent;
-}
-.hub-tile.div {
-  background: var(--mm-div-soft);
-  color: var(--mm-div);
-  border-color: var(--mm-div-border);
-}
-.hub-tile.dvs {
-  background: var(--mm-dvs-soft);
-  color: var(--mm-dvs);
-  border-color: var(--mm-dvs-border);
-}
-.hub-tile.quo {
-  background: var(--mm-quo-soft);
-  color: var(--mm-quo);
-  border-color: var(--mm-quo-border);
-}
-
-.hub-dot-groups {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 14px;
-}
-.hub-dot-box {
-  display: grid;
-  grid-template-columns: repeat(3, 8px);
-  gap: 3.5px;
-  padding: 6px;
-  border-radius: 10px;
-  background: var(--mm-quo-soft);
-  border: 1.5px solid var(--mm-quo-border);
-}
-.hub-dot-box i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--mm-quo);
-  display: block;
-}
-
-.hub-section-head {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 32px 0 14px;
-  flex-wrap: wrap;
-}
-.hub-section-head h2 {
-  margin: 5px 0 0;
-  font-size: clamp(20px, 3.5vw, 25px);
-}
-
-.module-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.module-card {
-  text-align: right;
-  background: var(--mm-surface);
-  border: 2px solid var(--mm-border);
-  border-radius: var(--mm-radius-xl);
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  text-decoration: none;
-  color: var(--mm-ink);
-  box-shadow: var(--mm-shadow-card);
-  transition:
-    transform 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.module-card.available:hover {
-  transform: translateY(-3px);
-  border-color: var(--mm-brand-border);
-}
-
-.module-icon-box {
-  width: 50px;
-  height: 50px;
-  border-radius: 15px;
-  display: grid;
-  place-items: center;
-  background: var(--mm-brand-soft);
-  color: var(--mm-brand);
-  border: 1.5px solid var(--mm-brand-border);
-}
-
-.module-card h3 {
-  margin: 4px 0 0;
-  font-size: 17px;
-  color: var(--mm-ink);
-}
-.module-card p {
-  margin: 0 0 10px;
-  font-size: 13px;
-  line-height: 1.8;
-  color: var(--mm-muted);
-}
-
-.module-cta {
-  margin-top: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--mm-brand);
-}
-
-.module-card.upcoming {
-  background: var(--mm-surface-muted);
-  box-shadow: var(--mm-shadow-sm);
-  opacity: 0.78;
-}
-.module-card.upcoming .module-icon-box {
-  background: var(--mm-surface-soft);
-  color: var(--mm-muted);
-  border-color: var(--mm-border);
-  font-family: var(--mm-font-num);
-  font-size: 24px;
-  font-weight: 700;
-}
-
-@media (max-width: 780px) {
-  .hub-hero {
-    grid-template-columns: 1fr;
-    padding: 22px 18px;
-    text-align: center;
-  }
-  .hub-hero p {
-    margin-inline: auto;
-  }
-  .hub-hero-actions {
-    justify-content: center;
-  }
-  .module-grid {
-    grid-template-columns: 1fr;
-  }
-}
-```
-
-#### File: `src/main.tsx`
-
-```tsx
-import * as React from "react";
-import { createRoot } from "react-dom/client";
-import { ChevronLeft, Sparkles } from "lucide-react";
-import "./styles.css";
-
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () =>
-    navigator.serviceWorker
-      .register("/sw.js", { updateViaCache: "none" })
-      .then((reg) => reg.update())
-      .catch(() => undefined),
-  );
-}
-
-function DivisionMarkIcon({ size = 26 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="6.2" r="2.2" fill="#f4b93b" />
-      <rect
-        x="4"
-        y="10.6"
-        width="16"
-        height="2.8"
-        rx="1.4"
-        fill="currentColor"
-      />
-      <circle cx="12" cy="17.8" r="2.2" fill="#f4b93b" />
-    </svg>
-  );
-}
-
-function LongDivisionHouseIcon({ size = 28 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M9 5V17.5C9 18.9 7.8 20 6.5 20M9 5H20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="15" cy="11.5" r="1.4" fill="#f4b93b" />
-      <rect
-        x="11.5"
-        y="14.5"
-        width="7"
-        height="1.9"
-        rx="0.95"
-        fill="currentColor"
-      />
-      <circle cx="15" cy="18.3" r="1.4" fill="#f4b93b" />
-    </svg>
-  );
-}
-
-function App() {
-  const upcomingModules = [
-    {
-      symbol: "×",
-      label: "الحساب · Arithmetic",
-      title: "مفتاح الضرب",
-      desc: "فهم الضرب عبر المصفوفات والمجموعات المتساوية والأنماط.",
-    },
-    {
-      symbol: "½",
-      label: "الأعداد · Numbers",
-      title: "عالم الكسور",
-      desc: "تمثيل الأجزاء والكسور المتكافئة والمقارنة البصرية.",
-    },
-    {
-      symbol: "x",
-      label: "الجبر · Algebra",
-      title: "مدخل إلى الجبر",
-      desc: "فهم المتغيرات والمعادلات بطريقة مرئية وتفاعلية.",
-    },
-    {
-      symbol: "△",
-      label: "الهندسة · Geometry",
-      title: "اكتشف الهندسة",
-      desc: "استكشاف الأشكال والزوايا والمحيط والمساحة خطوة بخطوة.",
-    },
-  ];
-
-  return (
-    <div className="hub-shell" dir="rtl">
-      <header className="mm-topbar">
-        <div className="mm-topbar-in">
-          <a className="mm-brand" href="/">
-            <span className="mm-brand-mark">
-              <img src="/assets/brand-mark.svg" alt="Mersel Math" />
-            </span>
-            <span>
-              <b>Mersel Math</b>
-              <small>منصّة تعلّم الرياضيات بالفهم</small>
-            </span>
-          </a>
-
-          <div className="mm-top-actions">
-            <a className="mm-pill mm-pill-soft" href="/artifact/long-division/">
-              <LongDivisionHouseIcon size={18} />
-              <span>مرجع القسمة المطوّلة</span>
-            </a>
-            <a className="mm-pill mm-pill-brand" href="/lessons/division/">
-              <DivisionMarkIcon size={16} />
-              <span>ابدأ القسمة</span>
-            </a>
-          </div>
-        </div>
-      </header>
-
-      <main className="hub-main">
-        <section className="hub-hero">
-          <div>
-            <span className="mm-badge">
-              <Sparkles size={14} /> تعلّم مرئي خطوة بخطوة
-            </span>
-            <h1>
-              كل فكرة رياضية،
-              <br />
-              <em>تُفهم بالرؤية والتجربة.</em>
-            </h1>
-            <p>
-              منصة عربية توحّد الدروس التفاعلية، والتمارين العملية، والنماذج
-              الرياضية القابلة للتحكم خطوة بخطوة — بالأرقام العادية{" "}
-              <span className="mm-num">0–9</span> وبوضوح تام.
-            </p>
-            <div className="hub-hero-actions">
-              <a className="mm-btn mm-btn-primary" href="/lessons/division/">
-                افتح درس القسمة <ChevronLeft size={18} />
-              </a>
-              <a
-                className="mm-btn mm-btn-secondary"
-                href="/artifact/long-division/"
-              >
-                المرجع المكتوب خطوة بخطوة
-              </a>
-            </div>
-            <div className="mm-legend" style={{ marginTop: 14 }}>
-              <span className="mm-legend-pill div">
-                <i />
-                المقسوم
-              </span>
-              <span className="mm-legend-pill dvs">
-                <i />
-                حجم المجموعة
-              </span>
-              <span className="mm-legend-pill quo">
-                <i />
-                الحاصل
-              </span>
-              <span className="mm-legend-pill rem">
-                <i />
-                الباقي
-              </span>
-            </div>
-          </div>
-
-          <div className="hub-preview-card">
-            <div className="hub-eq-tiles">
-              <span className="hub-tile div">15</span>
-              <span style={{ color: "#8e7953" }}>÷</span>
-              <span className="hub-tile dvs">3</span>
-              <span style={{ color: "#8e7953" }}>=</span>
-              <span className="hub-tile quo">5</span>
-            </div>
-            <div className="hub-dot-groups" aria-hidden="true">
-              {Array.from({ length: 5 }, (_, i) => (
-                <div className="hub-dot-box" key={i}>
-                  <i />
-                  <i />
-                  <i />
-                </div>
-              ))}
-            </div>
-            <div
-              style={{
-                marginTop: 12,
-                fontSize: 12,
-                fontWeight: 700,
-                color: "var(--mm-muted)",
-              }}
-            >
-              5 مجموعات متساوية · كل مجموعة تحتوي على 3 عناصر
-            </div>
-          </div>
-        </section>
-
-        <div className="hub-section-head">
-          <div>
-            <span className="mm-badge">مكتبة التعلّم</span>
-            <h2>الوحدات والنماذج المتاحة</h2>
-          </div>
-          <span
-            style={{ fontSize: 13, fontWeight: 600, color: "var(--mm-muted)" }}
-          >
-            تصميم موحّد عبر كل الدروس والمراجع
-          </span>
-        </div>
-
-        <section className="module-grid">
-          <a className="module-card available" href="/lessons/division/">
-            <span className="mm-badge">الحساب · Arithmetic</span>
-            <div className="module-icon-box">
-              <DivisionMarkIcon size={28} />
-            </div>
-            <h3>مفتاح القسمة — الدرس التفاعلي</h3>
-            <p>
-              تعلّم معنى القسمة عبر التجميع، وخط الأعداد، والتقدير، واللعبة
-              التفاعلية، ومختبر الأرقام، وتحدّي النجوم.
-            </p>
-            <span className="module-cta">
-              ابدأ الوحدة الآن <ChevronLeft size={16} />
-            </span>
-          </a>
-
-          <a className="module-card available" href="/artifact/long-division/">
-            <span className="mm-badge">نموذج مرجعي · Artifact</span>
-            <div className="module-icon-box">
-              <LongDivisionHouseIcon size={28} />
-            </div>
-            <h3>القسمة المطوّلة — المرجع التفاعلي</h3>
-            <p>
-              نموذج مستقل يشرح خوارزمية القسمة المطوّلة خطوة بخطوة مع إبراز
-              الأرقام النشطة، والمضاعفات، والمنازل العشرية، والتحقق الإقليدي.
-            </p>
-            <span className="module-cta">
-              افتح المرجع التفاعلي <ChevronLeft size={16} />
-            </span>
-          </a>
-
-          {upcomingModules.map((m) => (
-            <div className="module-card upcoming" key={m.title}>
-              <span className="mm-badge">{m.label}</span>
-              <div className="module-icon-box">{m.symbol}</div>
-              <h3>{m.title}</h3>
-              <p>{m.desc}</p>
-              <span className="mm-badge" style={{ marginTop: "auto" }}>
-                قريباً
-              </span>
-            </div>
-          ))}
-        </section>
-      </main>
-
-      <footer className="mm-footer">
-        <b>Mersel Math</b> · منصّة تعليمية عربية متكاملة لتعلّم الرياضيات بالفهم
-      </footer>
-    </div>
-  );
-}
-
-createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
-```
-
----
-
-### G. Consolidated Division Lesson (`/lessons/division/`)
-
-Update `public/lessons/division/index.html` and `lesson.css` to import `/design-system/mersel-ui.css` + `/artifact/core/artifact-core.css` + `/artifact/core/artifact-core.js` + `/artifact/long-division/assets/division-math.js`, use the unified `.mm-topbar`, and replace the broken `⟌`/font symbol hack on `"المرجع"` with the clean inline SVG house icon.
-
-#### File: `public/lessons/division/index.html`
+#### `public/lessons/division/index.html` _(modified — unified manifest, shared PWA script, compact topbar & unified bottom nav)_
 
 ```html
 <!doctype html>
@@ -3041,9 +5702,10 @@ Update `public/lessons/division/index.html` and `lesson.css` to import `/design-
     <meta name="apple-mobile-web-app-title" content="Mersel Math" />
     <meta
       name="description"
-      content="مفتاح القسمة — درس تفاعلي لتعلّم القسمة بالأرقام العادية والخطوات المرئية."
+      content="مفتاح القسمة — درس تفاعلي ضمن منصّة Mersel Math لتعلّم القسمة بالأرقام القياسية والخطوات المرئية."
     />
     <title>مفتاح القسمة | Mersel Math</title>
+    <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/svg+xml" href="/assets/brand-mark.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -3058,6 +5720,7 @@ Update `public/lessons/division/index.html` and `lesson.css` to import `/design-
       href="/artifact/long-division/assets/long-division.css"
     />
     <link rel="stylesheet" href="/lessons/division/assets/lesson.css" />
+    <script src="/pwa/mersel-pwa.js" defer></script>
     <script src="/artifact/core/artifact-core.js" defer></script>
     <script
       src="/artifact/long-division/assets/division-math.js"
@@ -3079,18 +5742,18 @@ Update `public/lessons/division/index.html` and `lesson.css` to import `/design-
           <div class="mm-brand-mark">
             <img src="/assets/brand-mark.svg" alt="Mersel Math" />
           </div>
-          <div>
+          <div class="mm-brand-text">
             <b>Mersel Math</b>
-            <small>مفتاح القسمة · الدرس التفاعلي</small>
+            <small>الحساب · مفتاح القسمة</small>
           </div>
         </a>
         <div class="mm-top-actions">
           <div
-            class="mm-pill mm-pill-star"
+            class="mm-pill mm-pill-star pill-star"
             id="starPill"
             aria-label="عدد النجوم"
           >
-            <span class="star-ico">⭐</span>
+            <span class="star-ico" aria-hidden="true">⭐</span>
             <span class="num" id="starCount">0</span>
           </div>
           <button
@@ -3132,7 +5795,7 @@ Update `public/lessons/division/index.html` and `lesson.css` to import `/design-
               />
               <circle cx="15" cy="18.3" r="1.4" fill="#f4b93b" />
             </svg>
-            <span>المرجع</span>
+            <span class="mm-pill-label">المرجع</span>
           </a>
           <button
             class="mm-pill mm-pill-brand"
@@ -3140,19 +5803,31 @@ Update `public/lessons/division/index.html` and `lesson.css` to import `/design-
             type="button"
             aria-label="تثبيت التطبيق"
           >
-            <span>📲</span><span class="inst-label">ثبّت</span>
+            <span aria-hidden="true">📲</span>
+            <span class="mm-pill-label">ثبّت</span>
           </button>
         </div>
       </div>
     </header>
 
-    <div class="offline-chip" id="offlineBadge">✓ تعمل الآن بدون إنترنت</div>
+    <div class="mm-offline-chip" id="offlineBadge" role="status">
+      ✓ تعمل الآن بدون إنترنت
+    </div>
 
     <main>
+      <!-- Breadcrumb back to general math hub -->
+      <nav class="lesson-crumb" aria-label="مسار الصفحة">
+        <a href="/">الرئيسية</a>
+        <span aria-hidden="true">‹</span>
+        <a href="/#topics">الحساب</a>
+        <span aria-hidden="true">‹</span>
+        <strong>مفتاح القسمة</strong>
+      </nav>
+
       <!-- Hero -->
       <section class="hero" aria-label="مقدمة الدرس">
-        <div>
-          <span class="mm-badge">✨ تعلّم القسمة بالفهم والتمثيل المرئي</span>
+        <div class="hero-copy">
+          <span class="mm-badge">✨ وحدة الحساب · التمثيل المرئي</span>
           <h1>ما معنى القسمة؟<br />كم مجموعة كاملة؟</h1>
           <p>
             تتبّع المجموعات وخط الأعداد والقسمة المطوّلة خطوة بخطوة. اضغط
@@ -3164,11 +5839,7 @@ Update `public/lessons/division/index.html` and `lesson.css` to import `/design-
             </button>
             <a href="#game" class="mm-btn mm-btn-gold">🎮 تطبيق عملي</a>
           </div>
-          <div
-            class="mm-legend"
-            style="margin-top:12px"
-            aria-label="دليل ألوان الأعداد"
-          >
+          <div class="mm-legend" aria-label="دليل ألوان الأعداد">
             <span class="mm-legend-pill div"><i></i>المقسوم</span>
             <span class="mm-legend-pill dvs"><i></i>حجم المجموعة</span>
             <span class="mm-legend-pill quo"><i></i>عدد المجموعات</span>
@@ -3254,7 +5925,7 @@ Update `public/lessons/division/index.html` and `lesson.css` to import `/design-
               aria-label="أعد حركة هذه الخطوة"
               title="أعد الحركة"
             >
-              ↻
+              ↻ إعادة
             </button>
             <button class="mm-btn mm-btn-primary" id="nextBtn" type="button">
               التالي ←
@@ -3516,63 +6187,36 @@ Update `public/lessons/division/index.html` and `lesson.css` to import `/design-
     </main>
 
     <footer class="mm-footer">
-      <b>Mersel Math</b> · وحدة مفتاح القسمة ·
+      <b>Mersel Math</b> · وحدة الحساب (مفتاح القسمة) ·
       <span class="num">0 1 2 3 4 5 6 7 8 9</span>
     </footer>
 
-    <nav class="bottom-nav" aria-label="التنقل السريع">
-      <a href="#lesson" class="bnav-item active" data-sec="lesson"
+    <!-- Unified Native Mobile Bottom Tab Bar (shared visual style from mersel-ui.css) -->
+    <nav class="mm-bottom-nav" aria-label="التنقل داخل الدرس">
+      <a href="#lesson" class="mm-bnav-item active" data-sec="lesson"
         ><span class="ico">🎬</span><span>الدرس</span></a
       >
-      <a href="#game" class="bnav-item" data-sec="game"
+      <a href="#game" class="mm-bnav-item" data-sec="game"
         ><span class="ico">🧺</span><span>التطبيق</span></a
       >
-      <a href="#lab" class="bnav-item" data-sec="lab"
+      <a href="#lab" class="mm-bnav-item" data-sec="lab"
         ><span class="ico">🧪</span><span>المختبر</span></a
       >
-      <a href="#quiz" class="bnav-item" data-sec="quiz"
+      <a href="#quiz" class="mm-bnav-item" data-sec="quiz"
         ><span class="ico">⭐</span><span>التمرين</span></a
       >
     </nav>
-
-    <div
-      class="modal-backdrop"
-      id="installModal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="installTitle"
-    >
-      <div class="modal-sheet">
-        <div style="font-size:40px">📲</div>
-        <h3 id="installTitle">تثبيت Mersel Math</h3>
-        <p>
-          يمكنك إضافة المنصة إلى الشاشة الرئيسية للوصول السريع والعمل بدون
-          إنترنت.
-        </p>
-        <div class="modal-steps">
-          <strong>على iOS (Safari):</strong> اضغط زر المشاركة ⬆ ثم
-          <strong>«إضافة إلى الشاشة الرئيسية»</strong>.<br />
-          <strong>على Android (Chrome):</strong> افتح القائمة ⋮ ثم اختر
-          <strong>«تثبيت التطبيق»</strong>.
-        </div>
-        <button
-          class="mm-btn mm-btn-primary"
-          id="closeInstallModal"
-          type="button"
-          style="width:100%"
-        >
-          حسناً
-        </button>
-      </div>
-    </div>
   </body>
 </html>
 ```
 
-#### File: `public/lessons/division/assets/lesson.css` _(trimmed of duplicate tokens/header/buttons now served by `mersel-ui.css`!)_
+#### `public/lessons/division/assets/lesson.css` _(modified — mobile-first, `>=44px` tap targets, missing animations added, inherits shared bottom nav & modal)_
 
 ```css
-/* Lesson-specific theater, game, lab & quiz styles (tokens & chrome inherited from mersel-ui.css) */
+/* ==========================================================================
+   Mersel Math — Division Lesson Styles (Mobile-First)
+   Inherits tokens, header, bottom-nav & install modal from mersel-ui.css
+   ========================================================================== */
 :root {
   --bg: var(--mm-bg);
   --paper: var(--mm-surface);
@@ -3612,69 +6256,88 @@ Update `public/lessons/division/index.html` and `lesson.css` to import `/design-
   z-index: 950;
   overflow: hidden;
 }
+
 .pill-star.bump .star-ico {
+  display: inline-block;
   animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.offline-chip {
-  display: none;
-  margin: 8px auto 0;
-  max-width: fit-content;
-  background: var(--mm-quo-soft);
-  color: #185f40;
-  border: 1.5px solid var(--mm-quo-border);
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-}
-.offline-chip.show {
-  display: block;
 }
 
 main {
   max-width: 980px;
-  margin: auto;
-  padding: 18px 14px 104px;
+  margin: 0 auto;
+  padding: 14px max(12px, env(safe-area-inset-right)) 24px
+    max(12px, env(safe-area-inset-left));
 }
+
+.lesson-crumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.lesson-crumb a {
+  text-decoration: none;
+  color: var(--brand);
+  padding: 4px 2px;
+}
+.lesson-crumb a:hover {
+  text-decoration: underline;
+}
+.lesson-crumb strong {
+  color: var(--ink);
+}
+
 .section {
-  margin-top: 28px;
+  margin-top: 26px;
   scroll-margin-top: 78px;
 }
 .sec-head {
   display: flex;
-  align-items: end;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 12px;
   flex-wrap: wrap;
 }
 .sec-head h2 {
   margin: 5px 0 0;
-  font-size: clamp(20px, 4vw, 26px);
+  font-size: clamp(20px, 4.2vw, 26px);
   line-height: 1.3;
 }
 .sec-head p {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
   font-weight: 600;
 }
 
-/* Hero */
+/* Hero (Mobile Base: 1 column centered -> Desktop 2 columns) */
 .hero {
-  background: linear-gradient(145deg, #e4f4eb 0%, #fdf4dd 100%);
+  background: linear-gradient(
+    145deg,
+    var(--mm-wave-mint) 0%,
+    var(--mm-wave-lavender) 100%
+  );
   border: 2px solid #d5e2d5;
-  border-radius: 28px;
-  padding: 22px 20px;
+  border-radius: 26px;
+  padding: 20px 16px;
   box-shadow: var(--mm-shadow-card);
   display: grid;
-  grid-template-columns: 1.3fr 0.9fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: center;
+  text-align: center;
+}
+.hero-copy {
+  min-width: 0;
 }
 .hero h1 {
   margin: 8px 0;
-  font-size: clamp(26px, 5vw, 40px);
+  font-size: clamp(25px, 5.5vw, 38px);
   line-height: 1.25;
   color: var(--brand);
 }
@@ -3690,32 +6353,38 @@ main {
   flex-wrap: wrap;
   gap: 9px;
   align-items: center;
+  justify-content: center;
+}
+.hero .mm-legend {
+  margin-top: 12px;
+  justify-content: center;
 }
 .hero-eq-showcase {
   background: #fff;
   border: 2px solid #d6e4d8;
-  border-radius: 24px;
-  padding: 18px 12px;
+  border-radius: 22px;
+  padding: 16px 10px;
   text-align: center;
   box-shadow: 0 6px 0 #d3e1d5;
   direction: ltr;
+  min-width: 0;
 }
 .hero-eq-big {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   font-family: var(--font-num);
   font-weight: 700;
-  font-size: clamp(34px, 6vw, 48px);
+  font-size: clamp(30px, 7vw, 46px);
   line-height: 1;
 }
 .hero-tile {
   display: inline-grid;
   place-items: center;
-  min-width: 54px;
-  padding: 10px;
-  border-radius: 16px;
+  min-width: 48px;
+  padding: 9px;
+  border-radius: 15px;
   animation: floatSlow 3.2s ease-in-out infinite;
 }
 .hero-tile.t1 {
@@ -3736,8 +6405,8 @@ main {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 14px;
+  gap: 5px;
+  margin-top: 12px;
 }
 .hero-mini-group {
   display: grid;
@@ -3769,14 +6438,15 @@ main {
   overflow-x: auto;
   padding: 4px 2px 10px;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 .tabs::-webkit-scrollbar {
   display: none;
 }
 .tab {
   flex: 0 0 auto;
-  min-height: 44px;
-  padding: 7px 15px;
+  min-height: 46px;
+  padding: 8px 15px;
   border-radius: 14px;
   background: #fff;
   border: 2px solid var(--line);
@@ -3804,8 +6474,8 @@ main {
 .eq-stage {
   background: linear-gradient(180deg, #fcfaf4, #f3efe3);
   border: 2px solid var(--line);
-  border-radius: 20px;
-  padding: 16px 10px;
+  border-radius: 18px;
+  padding: 14px 10px;
   margin-top: 8px;
   text-align: center;
 }
@@ -3821,18 +6491,19 @@ main {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  min-width: 58px;
-  padding: 8px 13px;
-  border-radius: 18px;
+  min-width: 54px;
+  min-height: 54px;
+  padding: 8px 12px;
+  border-radius: 17px;
   font-family: var(--font-num);
   font-weight: 700;
-  font-size: clamp(32px, 8vw, 50px);
+  font-size: clamp(28px, 7.5vw, 48px);
   line-height: 1.05;
   background: #fff;
   border: 2px solid var(--line);
   box-shadow: 0 4px 0 var(--line);
   cursor: pointer;
-  transition: transform 0.15s;
+  transition: transform 0.15s ease;
 }
 .eq-part.p-div {
   color: var(--dividend);
@@ -3857,7 +6528,7 @@ main {
   background: var(--rem-soft);
   border-color: var(--mm-rem-border);
   box-shadow: 0 4px 0 #e5b755;
-  font-size: clamp(24px, 6vw, 34px);
+  font-size: clamp(21px, 5.6vw, 32px);
 }
 .eq-part small {
   font-family: var(--font-ar);
@@ -3868,7 +6539,7 @@ main {
 }
 .eq-op {
   font-family: var(--font-num);
-  font-size: clamp(26px, 6vw, 38px);
+  font-size: clamp(24px, 5.5vw, 36px);
   font-weight: 700;
   color: #8e7953;
 }
@@ -3880,21 +6551,21 @@ main {
 .eq-bubble {
   margin: 12px auto 0;
   max-width: 560px;
-  padding: 9px 14px;
+  padding: 9px 13px;
   border-radius: 14px;
   background: #fff;
   border: 2px dashed #e2cfa1;
   font-size: 13px;
   font-weight: 600;
   color: #4e4128;
-  min-height: 42px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
 }
 
-/* Stepper */
+/* Stepper (>=44px step dots!) */
 .step-top {
   display: flex;
   align-items: center;
@@ -3905,13 +6576,13 @@ main {
 .step-dots {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 .step-dot {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 12px;
   font-family: var(--font-num);
   font-size: 15px;
   font-weight: 700;
@@ -3930,7 +6601,7 @@ main {
   background: var(--brand);
   border-color: var(--brand);
   color: #fff;
-  transform: scale(1.08);
+  transform: scale(1.06);
 }
 .step-counter {
   font-family: var(--font-num);
@@ -3938,7 +6609,7 @@ main {
   font-weight: 700;
   color: var(--brand);
   background: var(--brand-soft);
-  padding: 5px 12px;
+  padding: 6px 12px;
   border-radius: 999px;
 }
 .progress-track {
@@ -3958,23 +6629,23 @@ main {
 .guide-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   background: linear-gradient(135deg, #fff9e6, #fff2cc);
   border: 2px solid #f2cf78;
   border-radius: 18px;
-  padding: 10px 14px;
+  padding: 10px 12px;
   margin-bottom: 14px;
 }
 .mascot {
-  width: 54px;
-  height: 54px;
-  flex: 0 0 54px;
+  width: 50px;
+  height: 50px;
+  flex: 0 0 50px;
   display: grid;
   place-items: center;
 }
 .mascot svg {
-  width: 54px;
-  height: 54px;
+  width: 50px;
+  height: 50px;
 }
 .guide-tag {
   display: inline-flex;
@@ -3985,6 +6656,9 @@ main {
   padding: 2px 8px;
   border-radius: 999px;
   margin-bottom: 3px;
+}
+.guide-text {
+  min-width: 0;
 }
 .guide-text p {
   margin: 0;
@@ -4005,14 +6679,16 @@ main {
   color: var(--mm-ink-soft);
   font-weight: 500;
 }
+
 .stage {
   background: linear-gradient(180deg, #fafaf4, #f2f0e6);
   border: 2px solid var(--line);
-  border-radius: 20px;
-  padding: 16px 12px;
-  min-height: 220px;
+  border-radius: 18px;
+  padding: 14px 10px;
+  min-height: 210px;
   position: relative;
-  overflow: hidden;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .spotlight {
   animation: mmSpotlightPulse 1.5s ease-in-out infinite;
@@ -4024,10 +6700,16 @@ main {
   gap: 4px;
   background: var(--gold);
   color: #4a2d00;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
+}
+
+.ld-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--brand);
 }
 
 .live-stats {
@@ -4050,7 +6732,7 @@ main {
 }
 .stat-chip b {
   font-family: var(--font-num);
-  font-size: 20px;
+  font-size: 19px;
 }
 
 .pile-box {
@@ -4060,7 +6742,7 @@ main {
   align-items: center;
   gap: 6px;
   padding: 12px;
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--dividend-soft);
   border: 2px dashed #82bceb;
   min-height: 76px;
@@ -4096,7 +6778,7 @@ main {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 9px;
+  gap: 8px;
   direction: ltr;
   margin-top: 8px;
 }
@@ -4105,12 +6787,12 @@ main {
   border: 2px solid #cfd8cf;
   border-radius: 15px;
   padding: 8px;
-  min-width: 86px;
+  min-width: 82px;
   max-width: 136px;
   box-shadow: 0 3px 0 #d9dfd7;
 }
 .basket.compact {
-  min-width: 70px;
+  min-width: 68px;
   max-width: 104px;
   padding: 6px;
 }
@@ -4182,15 +6864,17 @@ main {
   margin-top: 12px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 9px 15px;
+  padding: 9px 14px;
   border-radius: 16px;
   background: var(--rem-soft);
   border: 2px dashed var(--mm-rem-border);
   color: #8e5305;
   font-size: 13px;
   font-weight: 700;
+  max-width: 100%;
 }
 .exact-badge {
   margin-top: 12px;
@@ -4216,7 +6900,7 @@ main {
   background: #fff;
   border: 2px solid var(--line);
   border-radius: 16px;
-  padding: 12px 14px;
+  padding: 12px 13px;
 }
 .compare-row.good {
   border-color: var(--mm-quo-border);
@@ -4230,12 +6914,13 @@ main {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 9px;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
 }
 .compare-eq {
   font-family: var(--font-num);
-  font-size: 20px;
+  font-size: clamp(17px, 4vw, 20px);
   font-weight: 700;
 }
 .status-pill {
@@ -4270,7 +6955,7 @@ main {
   justify-content: flex-end;
   padding-right: 10px;
   font-family: var(--font-num);
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
   color: #fff;
   transform-origin: left center;
@@ -4306,12 +6991,14 @@ main {
   padding: 1px 6px;
   border-radius: 6px;
 }
+
 .nl-wrap {
   width: 100%;
-  overflow: hidden;
+  overflow-x: auto;
 }
 .nl-svg {
   width: 100%;
+  min-width: 300px;
   height: auto;
   display: block;
 }
@@ -4323,7 +7010,7 @@ main {
 
 .split-stage {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 .sub-card {
@@ -4341,7 +7028,7 @@ main {
   flex-wrap: wrap;
   direction: ltr;
   font-family: var(--font-num);
-  font-size: clamp(24px, 5vw, 32px);
+  font-size: clamp(22px, 5vw, 32px);
   font-weight: 700;
   margin-bottom: 10px;
 }
@@ -4361,7 +7048,7 @@ main {
   justify-content: center;
   font-family: var(--font-num);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 14px;
 }
 .split-rem {
   background: linear-gradient(90deg, #f5c249, #d67d12);
@@ -4371,7 +7058,7 @@ main {
   justify-content: center;
   font-family: var(--font-num);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 14px;
   min-width: 28px;
 }
 
@@ -4389,11 +7076,11 @@ main {
   flex-direction: column;
   align-items: center;
   border: 2px solid var(--line);
-  border-radius: 16px;
-  padding: 8px 14px;
-  min-width: 60px;
+  border-radius: 15px;
+  padding: 8px 12px;
+  min-width: 56px;
   font-family: var(--font-num);
-  font-size: clamp(26px, 6vw, 38px);
+  font-size: clamp(24px, 6vw, 36px);
   font-weight: 700;
   animation: popIn 0.4s ease both;
 }
@@ -4405,7 +7092,7 @@ main {
 }
 .verify-op {
   font-family: var(--font-num);
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 700;
   color: #8e7953;
 }
@@ -4419,6 +7106,8 @@ main {
   padding: 10px;
   margin-top: 10px;
   direction: ltr;
+  max-width: 100%;
+  overflow-x: auto;
 }
 .array-row {
   display: flex;
@@ -4434,15 +7123,23 @@ main {
   text-align: right;
 }
 
+/* Wrapping touch-safe Step Actions */
 .step-actions {
-  display: grid;
-  grid-template-columns: 1fr auto 1.35fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 9px;
   margin-top: 14px;
   align-items: center;
 }
+.step-actions #prevBtn,
+.step-actions #replayBtn {
+  flex: 1 1 98px;
+}
+.step-actions #nextBtn {
+  flex: 2 1 160px;
+}
 
-/* Game, Lab, Quiz & Rules */
+/* Game, Lab, Quiz & Rules (Mobile-First Base: 1 column) */
 .game-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -4456,8 +7153,8 @@ main {
   gap: 6px;
 }
 .theme-chip {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
   background: var(--soft);
   border: 2px solid var(--line);
@@ -4471,7 +7168,7 @@ main {
 }
 .game-zone {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-top: 12px;
 }
@@ -4480,9 +7177,10 @@ main {
   border: 2px solid var(--line);
   border-radius: 18px;
   padding: 12px;
-  min-height: 150px;
+  min-height: 140px;
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 .game-box-head {
   display: flex;
@@ -4560,6 +7258,9 @@ main {
   gap: 9px;
   margin-top: 14px;
 }
+.game-action-bar #gamePackBtn {
+  flex: 1 1 200px;
+}
 .game-result {
   margin-top: 12px;
   background: linear-gradient(135deg, #e4f6ed, #fff7e0);
@@ -4571,7 +7272,7 @@ main {
 
 .lab-inputs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .stepper-box {
@@ -4583,7 +7284,7 @@ main {
 }
 .stepper-box label {
   display: block;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   margin-bottom: 8px;
 }
@@ -4595,20 +7296,21 @@ main {
   direction: ltr;
 }
 .step-pm {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
   border-radius: 13px;
   background: #fff;
   border: 2px solid var(--line);
   box-shadow: 0 3px 0 var(--line);
   font-family: var(--font-num);
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
   color: var(--brand);
 }
 .num-ctrl input {
   width: 100%;
-  max-width: 110px;
+  max-width: 118px;
   height: 48px;
   border: 2px solid var(--line);
   border-radius: 13px;
@@ -4623,17 +7325,17 @@ main {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
   margin-top: 11px;
 }
 .preset-chip {
-  min-height: 36px;
-  padding: 4px 12px;
+  min-height: 44px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--soft);
   border: 1.5px solid var(--line);
   font-family: var(--font-num);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
   direction: ltr;
 }
@@ -4647,7 +7349,7 @@ main {
 }
 .lab-eq {
   font-family: var(--font-num);
-  font-size: clamp(28px, 7vw, 42px);
+  font-size: clamp(26px, 7vw, 40px);
   font-weight: 700;
   direction: ltr;
   display: flex;
@@ -4681,8 +7383,8 @@ main {
   flex-wrap: wrap;
 }
 .vtab {
-  min-height: 40px;
-  padding: 6px 14px;
+  min-height: 44px;
+  padding: 7px 14px;
   border-radius: 12px;
   background: #fff;
   border: 2px solid var(--line);
@@ -4700,15 +7402,17 @@ main {
   background: var(--mm-surface-muted);
   border: 2px solid var(--line);
   border-radius: 18px;
-  padding: 14px;
+  padding: 12px;
   min-height: 110px;
   text-align: center;
+  overflow-x: auto;
 }
 
 .quiz-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 12px;
 }
@@ -4717,14 +7421,14 @@ main {
   gap: 6px;
 }
 .q-dot {
-  width: 28px;
+  width: 24px;
   height: 10px;
   border-radius: 999px;
   background: #e8e2d3;
 }
 .q-dot.cur {
   background: var(--gold);
-  width: 36px;
+  width: 34px;
 }
 .q-dot.ok {
   background: var(--quotient);
@@ -4735,7 +7439,7 @@ main {
 .streak-pill {
   font-size: 12px;
   font-weight: 700;
-  padding: 4px 11px;
+  padding: 5px 12px;
   border-radius: 999px;
   background: #fff0df;
   color: #b84f0d;
@@ -4745,7 +7449,7 @@ main {
   background: linear-gradient(180deg, #fdfbf6, #f4f0e4);
   border: 2px solid var(--line);
   border-radius: 20px;
-  padding: 16px;
+  padding: 16px 12px;
   text-align: center;
 }
 .quiz-prompt {
@@ -4755,34 +7459,34 @@ main {
 }
 .quiz-big-eq {
   font-family: var(--font-num);
-  font-size: clamp(32px, 8vw, 46px);
+  font-size: clamp(28px, 7.5vw, 44px);
   font-weight: 700;
   direction: ltr;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 .q-blank {
   display: inline-grid;
   place-items: center;
-  min-width: 60px;
-  height: 56px;
+  min-width: 58px;
+  height: 54px;
   padding: 0 12px;
-  border-radius: 16px;
+  border-radius: 15px;
   border: 3px dashed var(--gold);
   background: #fff9e6;
   color: #9b6209;
 }
 .quiz-options {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-top: 14px;
 }
 .opt-btn {
-  min-height: 58px;
+  min-height: 56px;
   border-radius: 16px;
   background: #fff;
   border: 2px solid var(--line);
@@ -4802,7 +7506,7 @@ main {
   color: var(--over);
 }
 .pad-wrap {
-  max-width: 280px;
+  max-width: 290px;
   margin: 14px auto 0;
   direction: ltr;
 }
@@ -4821,11 +7525,11 @@ main {
 }
 .pad-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 .pad-key {
-  min-height: 50px;
+  min-height: 52px;
   border-radius: 13px;
   background: #fff;
   border: 2px solid var(--line);
@@ -4849,7 +7553,7 @@ main {
 .quiz-fb {
   margin-top: 12px;
   border-radius: 16px;
-  padding: 12px 14px;
+  padding: 13px;
   font-size: 13.5px;
   font-weight: 600;
   line-height: 1.75;
@@ -4876,7 +7580,7 @@ main {
 
 .rules-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .rule-card {
@@ -4922,68 +7626,28 @@ main {
   direction: ltr;
 }
 
-.bottom-nav {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 120;
-  background: rgba(255, 255, 255, 0.96);
-  border-top: 2px solid var(--line);
-  padding: 6px 8px calc(7px + env(safe-area-inset-bottom));
-  display: none;
-  justify-content: space-around;
+/* Missing animation helpers referenced in lesson.js */
+.pop {
+  animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.bnav-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 5px;
-  border-radius: 13px;
-  text-decoration: none;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
+.bounce {
+  animation: basketBounce 0.42s ease;
 }
-.bnav-item.active {
-  background: var(--brand-soft);
-  color: var(--brand);
+.shake-it {
+  animation: gentleShake 0.4s ease 0.62s both;
+}
+.pulse-next {
+  animation: nextGlow 1.6s ease-in-out infinite;
 }
 
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  background: rgba(22, 40, 32, 0.48);
-  display: none;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 16px;
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
-.modal-backdrop.open {
-  display: flex;
-}
-.modal-sheet {
-  background: #fff;
-  border-radius: 24px;
-  padding: 22px 20px;
-  width: 100%;
-  max-width: 440px;
-  border: 2px solid var(--line);
-  text-align: center;
-}
-.modal-steps {
-  text-align: right;
-  background: var(--soft);
-  border-radius: 14px;
-  padding: 12px 14px;
-  font-size: 13px;
-  line-height: 1.9;
-  margin: 12px 0;
-}
-
 @keyframes popIn {
   0% {
     opacity: 0;
@@ -5031,212 +7695,1631 @@ main {
     stroke-dashoffset: 0;
   }
 }
-
-@media (max-width: 760px) {
-  .hero {
-    grid-template-columns: 1fr;
-    text-align: center;
+@keyframes gentleShake {
+  0%,
+  100% {
+    transform: translateX(0);
   }
-  .hero-cta-row {
-    justify-content: center;
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+@keyframes nextGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 4px 0 var(--mm-brand-dark),
+      0 0 0 0 rgba(42, 145, 102, 0.4);
+  }
+  50% {
+    box-shadow:
+      0 4px 0 var(--mm-brand-dark),
+      0 0 0 7px rgba(42, 145, 102, 0.16);
+  }
+}
+
+/* Progressive Enhancement: Larger Phones & Tablets */
+@media (min-width: 560px) {
+  main {
+    padding: 18px 18px 32px;
+  }
+  .lab-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .step-actions {
+    flex-wrap: nowrap;
+  }
+  .game-action-bar #gamePackBtn {
+    flex: 0 1 auto;
+  }
+}
+
+/* Progressive Enhancement: Desktop */
+@media (min-width: 780px) {
+  .hero {
+    grid-template-columns: 1.28fr 0.92fr;
+    text-align: right;
+    padding: 26px 24px;
+  }
+  .hero-cta-row,
+  .hero .mm-legend {
+    justify-content: flex-start;
   }
   .game-zone,
   .rules-grid {
-    grid-template-columns: 1fr;
-  }
-  .bottom-nav {
-    display: flex;
-  }
-}
-@media (max-width: 480px) {
-  .lab-inputs {
-    grid-template-columns: 1fr;
-  }
-  .inst-label {
-    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 ```
 
-#### Note on `public/lessons/division/assets/lesson.js`:
-
-Inside `public/lessons/division/assets/lesson.js`, keep all existing functionality intact and make two clean refinements:
-
-1. Update `buildLongDivisionHTML(a, b, animate = false)` to pass `hide-guide` inside the split subtraction comparison (`Step 5`) or keep interactive step mode inside the `"📐 القسمة المطوّلة"` tab of the **Number Lab**:
-   ```javascript
-   function buildLongDivisionHTML(a, b, animate = false, hideGuide = false) {
-     const attr = hideGuide ? " hide-guide mode='complete'" : "";
-     const animAttr = animate ? " data-enter='true'" : "";
-     return `<division-artifact dividend="${a}" divisor="${b}" show-multiples${attr}${animAttr}></division-artifact>`;
-   }
-   ```
-   (Inside Step 5 `remainder`, pass `buildLongDivisionHTML(a, b, true, true)` so the lesson's own stepper remains the single controller there, while inside the Number Lab's `house` view, pass `buildLongDivisionHTML(a, b, false, false)` so learners get the full step-by-step interactive `<division-artifact>`!)
-2. Remove the duplicate runtime canvas icon generator (`createAppIconPng`) and reference `/assets/brand-mark.svg` in the manifest/PWA, plus refine the feedback text in `gameResult` and `submitQuizAnswer` from overly juvenile phrasing (`"يا بطل"`) to warm, encouraging educational copy (`"عمل ممتاز!"`, `"أحسنت! إجابة صحيحة"`).
-
----
-
-### H. Updated PWA Manifest & Service Worker
-
-#### File: `public/manifest.json`
-
-```json
-{
-  "name": "Mersel Math — تعلّم الرياضيات",
-  "short_name": "Mersel Math",
-  "lang": "ar",
-  "dir": "rtl",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#f9f6ee",
-  "theme_color": "#1f5a45",
-  "icons": [
-    {
-      "src": "/assets/brand-mark.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
-}
-```
-
-#### File: `public/sw.js`
+#### `public/lessons/division/assets/lesson.js` _(modified — unified `MerselPWA` & `MerselProgress`, removes duplicate Blob manifest, fixes `mm-btn` quiz classes, preserves all features & click-driven steps)_
 
 ```javascript
-const CACHE = "mersel-math-v4";
-const CORE = [
-  "/manifest.json",
-  "/icon.svg",
-  "/assets/brand-mark.svg",
-  "/design-system/mersel-ui.css",
-  "/artifact/core/artifact-core.css",
-  "/artifact/core/artifact-core.js",
-];
+(() => {
+  "use strict";
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(CORE))
-      .then(() => self.skipWaiting()),
-  );
-});
+  /* ===================== Helpers & Unified Platform Storage ===================== */
+  const $ = (id) => document.getElementById(id);
+  const REDUCED =
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const store = {
+    get(k, fallback) {
+      try {
+        const v = localStorage.getItem("mersel_div_" + k);
+        return v === null ? fallback : JSON.parse(v);
+      } catch {
+        return fallback;
+      }
+    },
+    set(k, v) {
+      try {
+        localStorage.setItem("mersel_div_" + k, JSON.stringify(v));
+      } catch {}
+    },
+  };
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)),
-        ),
-      )
-      .then(() => self.clients.claim()),
-  );
-});
+  /* ===================== Web Audio Sound Effects ===================== */
+  let soundOn = store.get("sound", true);
+  let audioCtx = null;
 
-self.addEventListener("fetch", (event) => {
-  const request = event.request;
-  if (request.method !== "GET") return;
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  function ensureAudio() {
+    if (!soundOn) return null;
+    try {
+      if (!audioCtx)
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch {
+      return null;
+    }
+  }
+  function tone(
+    freq,
+    dur = 0.09,
+    type = "sine",
+    vol = 0.08,
+    delay = 0,
+    freqEnd = null,
+  ) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    } catch {}
+  }
+  const sfx = {
+    pop() {
+      tone(520, 0.075, "triangle", 0.07, 0, 680);
+    },
+    hop(i = 0) {
+      const scale = [392, 440, 494, 523, 587, 659, 698, 784, 880, 988];
+      tone(
+        scale[i % scale.length],
+        0.1,
+        "triangle",
+        0.065,
+        0,
+        scale[i % scale.length] * 1.12,
+      );
+    },
+    bonk() {
+      tone(190, 0.18, "sawtooth", 0.055, 0, 110);
+    },
+    chime() {
+      tone(523, 0.14, "sine", 0.08, 0);
+      tone(659, 0.14, "sine", 0.08, 0.08);
+      tone(784, 0.22, "sine", 0.09, 0.16);
+    },
+    fanfare() {
+      [523, 659, 784, 1047].forEach((f, i) =>
+        tone(f, 0.22, "triangle", 0.085, i * 0.09),
+      );
+    },
+  };
+  function updateSoundBtn() {
+    $("soundToggle").textContent = soundOn ? "🔊" : "🔇";
+  }
+  updateSoundBtn();
+  $("soundToggle").addEventListener("click", () => {
+    soundOn = !soundOn;
+    store.set("sound", soundOn);
+    updateSoundBtn();
+    if (soundOn) sfx.pop();
+  });
 
-  if (request.mode === "navigate") {
-    event.respondWith(
-      (async () => {
-        const cache = await caches.open(CACHE);
-        try {
-          const response = await fetch(
-            new Request(request, { cache: "no-store" }),
-          );
-          if (response.ok) await cache.put(request, response.clone());
-          return response;
-        } catch {
-          return (
-            (await cache.match(request)) ||
-            (await cache.match("/")) ||
-            new Response(
-              "You are offline. Please reconnect and reload Mersel Math.",
-              {
-                status: 503,
-                headers: { "Content-Type": "text/plain; charset=utf-8" },
-              },
-            )
-          );
-        }
-      })(),
-    );
-    return;
+  // Optional pop feedback when tapping unified install button (modal & SW live in mersel-pwa.js)
+  $("installBtn")?.addEventListener("click", () => sfx.pop());
+
+  /* ===================== Stars, Unified Progress & Confetti ===================== */
+  function getSharedStars() {
+    return window.MerselProgress
+      ? window.MerselProgress.get().stars
+      : store.get("stars", 0);
+  }
+  function getSharedDoneLessons() {
+    return window.MerselProgress
+      ? window.MerselProgress.getTopicLessons("division")
+      : store.get("doneLessons", []);
   }
 
-  const cacheable =
-    ["script", "style", "image", "font"].includes(request.destination) ||
-    url.pathname.startsWith("/artifact/") ||
-    url.pathname.startsWith("/design-system/") ||
-    url.pathname.startsWith("/assets/") ||
-    url.pathname === "/manifest.json" ||
-    url.pathname === "/icon.svg";
+  let stars = getSharedStars();
+  let doneLessons = getSharedDoneLessons();
+  $("starCount").textContent = stars;
 
-  if (!cacheable) return;
+  function syncStarUI(newTotal) {
+    stars = newTotal;
+    $("starCount").textContent = stars;
+    const pill = $("starPill");
+    pill.classList.remove("bump");
+    void pill.offsetWidth;
+    pill.classList.add("bump");
+  }
 
-  event.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE);
-      try {
-        const response = await fetch(request);
-        const type = response.headers.get("content-type") || "";
-        if (response.ok && !type.includes("text/html")) {
-          await cache.put(request, response.clone());
-        }
-        return response;
-      } catch {
-        return (await cache.match(request)) || Response.error();
+  function addStars(n = 1) {
+    if (window.MerselProgress) {
+      const state = window.MerselProgress.addStars(n, "division-lesson");
+      syncStarUI(state.stars);
+    } else {
+      stars += n;
+      store.set("stars", stars);
+      syncStarUI(stars);
+    }
+  }
+
+  function markExampleComplete(exId) {
+    if (window.MerselProgress) {
+      const { state, isNew } = window.MerselProgress.markLessonComplete(
+        "division",
+        exId,
+        "division-lesson",
+      );
+      doneLessons = window.MerselProgress.getTopicLessons("division");
+      if (isNew) syncStarUI(state.stars);
+    } else if (!doneLessons.includes(exId)) {
+      doneLessons.push(exId);
+      store.set("doneLessons", doneLessons);
+      addStars(1);
+    }
+  }
+
+  window.MerselProgress?.setRecentModule?.("division-lesson");
+
+  const confettiCanvas = $("confettiCanvas");
+  const cCtx = confettiCanvas.getContext("2d");
+  let particles = [];
+  let confettiRaf = null;
+
+  function launchConfetti(count = 42) {
+    if (REDUCED) return;
+    const w = (confettiCanvas.width = window.innerWidth);
+    const h = (confettiCanvas.height = window.innerHeight);
+    const colors = [
+      "#26a36e",
+      "#f4b93b",
+      "#216ca8",
+      "#6d4aa6",
+      "#ef6c57",
+      "#ffffff",
+    ];
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: w * (0.25 + Math.random() * 0.5),
+        y: h * 0.35 + Math.random() * 40,
+        vx: (Math.random() - 0.5) * 11,
+        vy: -6 - Math.random() * 8,
+        size: 6 + Math.random() * 7,
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 12,
+        color: colors[i % colors.length],
+        life: 65 + Math.random() * 40,
+        shape: Math.random() > 0.45 ? "rect" : "circle",
+      });
+    }
+    if (!confettiRaf) tickConfetti();
+  }
+  function tickConfetti() {
+    cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    particles = particles.filter((p) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.32;
+      p.rot += p.vrot;
+      p.life--;
+      cCtx.save();
+      cCtx.translate(p.x, p.y);
+      cCtx.rotate((p.rot * Math.PI) / 180);
+      cCtx.globalAlpha = Math.max(0, Math.min(1, p.life / 30));
+      cCtx.fillStyle = p.color;
+      if (p.shape === "circle") {
+        cCtx.beginPath();
+        cCtx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+        cCtx.fill();
+      } else {
+        cCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
       }
-    })(),
-  );
-});
+      cCtx.restore();
+      return p.life > 0;
+    });
+    if (particles.length) confettiRaf = requestAnimationFrame(tickConfetti);
+    else {
+      confettiRaf = null;
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+  }
+
+  /* ===================== Mascot SVG ("مرسال") ===================== */
+  function mascotSVG(mood = "happy") {
+    let eyes = `
+    <circle cx="22" cy="28" r="3.6" fill="#18382b"/>
+    <circle cx="34" cy="28" r="3.6" fill="#18382b"/>
+    <circle cx="23.2" cy="26.8" r="1.3" fill="#fff"/>
+    <circle cx="35.2" cy="26.8" r="1.3" fill="#fff"/>`;
+    let mouth = `<path d="M23 36 Q28 41 33 36" fill="none" stroke="#18382b" stroke-width="2.6" stroke-linecap="round"/>`;
+    let brow = "";
+    let spark = "";
+    if (mood === "thinking") {
+      eyes = `
+      <circle cx="22" cy="27" r="3.5" fill="#18382b"/>
+      <circle cx="34" cy="27" r="3.5" fill="#18382b"/>
+      <circle cx="23.5" cy="25.8" r="1.2" fill="#fff"/>
+      <circle cx="35.5" cy="25.8" r="1.2" fill="#fff"/>`;
+      brow = `<path d="M18 21 L25 22" stroke="#18382b" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M31 20 Q34.5 18 38 20" fill="none" stroke="#18382b" stroke-width="2.2" stroke-linecap="round"/>`;
+      mouth = `<path d="M24 37 Q28 35 32 37" fill="none" stroke="#18382b" stroke-width="2.5" stroke-linecap="round"/>`;
+    } else if (mood === "oops") {
+      eyes = `
+      <circle cx="22" cy="28" r="4" fill="#18382b"/>
+      <circle cx="34" cy="28" r="4" fill="#18382b"/>
+      <circle cx="23.2" cy="26.5" r="1.4" fill="#fff"/>
+      <circle cx="35.2" cy="26.5" r="1.4" fill="#fff"/>`;
+      mouth = `<ellipse cx="28" cy="38" rx="4" ry="4.5" fill="#cf483a"/>`;
+    } else if (mood === "wow") {
+      mouth = `<path d="M21 35 Q28 45 35 35 Z" fill="#cf483a" stroke="#18382b" stroke-width="2"/>`;
+      spark = `<text x="45" y="13" font-size="13">✨</text><text x="1" y="16" font-size="11">⭐</text>`;
+    }
+    return `<svg viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg">
+    ${spark}
+    <rect x="6" y="10" width="44" height="40" rx="18" fill="#2a8d64" stroke="#164b35" stroke-width="2.5"/>
+    <rect x="11" y="15" width="34" height="30" rx="13" fill="#e9f8f0"/>
+    <circle cx="17" cy="34" r="3.4" fill="#f5a593" opacity=".75"/>
+    <circle cx="39" cy="34" r="3.4" fill="#f5a593" opacity=".75"/>
+    <path d="M24 10 L28 3 L32 10" fill="#f4b93b" stroke="#b97b10" stroke-width="1.8" stroke-linejoin="round"/>
+    ${brow}${eyes}${mouth}
+  </svg>`;
+  }
+
+  /* ===================== Item Theme SVGs for Pack Game ===================== */
+  const THEMES = [
+    {
+      id: "marble",
+      icon: "🔵",
+      svg: () =>
+        `<svg viewBox="0 0 32 32"><defs><radialGradient id="mg" cx="35%" cy="30%"><stop offset="0%" stop-color="#8cd0ff"/><stop offset="70%" stop-color="#216ca8"/><stop offset="100%" stop-color="#13456e"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#mg)"/><ellipse cx="12" cy="11" rx="4" ry="2.5" fill="#fff" opacity=".55" transform="rotate(-25 12 11)"/></svg>`,
+    },
+    {
+      id: "apple",
+      icon: "🍎",
+      svg: () =>
+        `<svg viewBox="0 0 32 32"><path d="M16 9 C16 5,20 3,22 4" fill="none" stroke="#6f4e28" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="19.5" cy="7.5" rx="4" ry="2.2" fill="#2c9c64" transform="rotate(-25 19.5 7.5)"/><path d="M16 10 C10 8,5 12,6 19 C7 26,12 29,16 27 C20 29,25 26,26 19 C27 12,22 8,16 10Z" fill="#e54f44"/><ellipse cx="11.5" cy="15" rx="2.3" ry="3.8" fill="#fff" opacity=".35" transform="rotate(15 11.5 15)"/></svg>`,
+    },
+    {
+      id: "star",
+      icon: "⭐",
+      svg: () =>
+        `<svg viewBox="0 0 32 32"><path d="M16 3 L19.8 11.2 L29 12.2 L22.2 18.4 L24.1 27.5 L16 22.9 L7.9 27.5 L9.8 18.4 L3 12.2 L12.2 11.2 Z" fill="#f4b93b" stroke="#c9860d" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+    },
+    {
+      id: "cookie",
+      icon: "🍪",
+      svg: () =>
+        `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#d99a52" stroke="#9e6529" stroke-width="1.8"/><circle cx="11" cy="12" r="2.2" fill="#5d3616"/><circle cx="20" cy="11" r="1.9" fill="#5d3616"/><circle cx="15" cy="19" r="2.3" fill="#5d3616"/><circle cx="21" cy="21" r="1.8" fill="#5d3616"/><circle cx="10" cy="21" r="1.6" fill="#5d3616"/></svg>`,
+    },
+  ];
+  let gameThemeId = "apple";
+
+  /* ===================== Lesson Data (6 Examples, 6 Click-Controlled Steps Each) ===================== */
+  const EXAMPLES = [
+    { id: "15-3", a: 15, b: 3, tag: "تمهيد" },
+    { id: "54-6", a: 54, b: 6, tag: "" },
+    { id: "73-8", a: 73, b: 8, tag: "باقٍ" },
+    { id: "72-5", a: 72, b: 5, tag: "قفزة 10×" },
+    { id: "82-6", a: 82, b: 6, tag: "قفزة 10×" },
+    { id: "64-8", a: 64, b: 8, tag: "" },
+  ];
+
+  function buildSteps(a, b) {
+    const q = Math.floor(a / b);
+    const r = a % b;
+    const used = q * b;
+    const nextMul = (q + 1) * b;
+    const overBy = nextMul - a;
+    const hasTurbo = q > 10;
+    const extraQ = q - 10;
+
+    return [
+      {
+        title: "1. افهم السؤال",
+        mood: "happy",
+        text: `لدينا <b class="c-div num">${a}</b> شيئاً. نريد وضع <b class="c-dvs num">${b}</b> في كل مجموعة. كم مجموعة كاملة نستطيع صنعها؟`,
+        look: `انظر إلى الكومة الزرقاء (${a}) وإلى السلة الفارغة التي تتسع لـ ${b} فقط.`,
+        kind: "intro",
+      },
+      {
+        title: "2. نعبّئ المجموعات",
+        mood: "wow",
+        text: hasTurbo
+          ? `العدد كبير! نملأ أول <b class="num c-quo">10</b> مجموعات (${b * 10})، ثم نضيف <b class="num c-quo">${extraQ}</b> مجموعات أخرى (${extraQ * b}). المجموع <b class="num c-quo">${q}</b> مجموعات!`
+          : `نوزّع الأشياء <b class="num c-dvs">${b}</b> في كل سلة. كلما امتلأت سلة، يقل عدد الكومة وتزداد المجموعات!`,
+        look:
+          r > 0
+            ? `راقب العداد الأخضر وهو يصعد إلى ${q}، والباقي الذهبي (${r}) في الأسفل!`
+            : `راقب الكومة وهي تنقص حتى 0! كل الأشياء دخلت في ${q} سلال.`,
+        kind: "pack",
+      },
+      {
+        title: "3. قفزات على خط الأعداد",
+        mood: "happy",
+        text: hasTurbo
+          ? `بدلاً من العد البطيء: قفزة عملاقة <b class="num c-dvs">+${b * 10}</b> (أي 10 مجموعات!) ثم <b class="num c-quo">${extraQ}</b> قفزات صغيرة بـ <b class="num c-dvs">+${b}</b> لنصل إلى <b class="num c-quo">${used}</b>.`
+          : `كل قفزة تساوي <b class="num c-dvs">+${b}</b>. عدد القفزات هو نفسه عدد المجموعات: <b class="num c-quo">${q}</b> قفزات!`,
+        look:
+          r > 0
+            ? `انظر أين هبطت القفزة الأخيرة: عند ${used} قبل الجدار الأزرق (${a}) مباشرة!`
+            : `رائع! القفزة الأخيرة هبطت بالضبط على الجدار الأزرق ${a}!`,
+        kind: "numberline",
+      },
+      {
+        title: "4. لماذا لا نختار مجموعة أخرى؟",
+        mood: r > 0 ? "oops" : "thinking",
+        text: `<b class="num">${b} × ${q} = ${used}</b> يناسب داخل <b class="num c-div">${a}</b>. أما <b class="num">${b} × ${q + 1} = ${nextMul}</b> فيتجاوز <b class="num c-div">${a}</b> بمقدار <b class="num c-over">${overBy}</b>!`,
+        look: `قارن الشريط الأخضر (${used}) بالشريط الأحمر (${nextMul}) الذي يخرج بعد الخط المنقّط ${a}!`,
+        kind: "compare",
+      },
+      {
+        title: "5. الباقي وبيت القسمة",
+        mood: r > 0 ? "thinking" : "wow",
+        text:
+          r > 0
+            ? `استعملنا <b class="num c-quo">${used}</b> من أصل <b class="num c-div">${a}</b>. نطرح: <b class="num">${a} − ${used} = ${r}</b>. بقي <b class="num c-rem">${r}</b> وهو أصغر من <b class="num c-dvs">${b}</b>.`
+            : `استعملنا <b class="num c-quo">${used}</b> بالضبط! نطرح: <b class="num">${a} − ${used} = 0</b>. إذن القسمة تامة ولا يوجد باقٍ!`,
+        look: `انظر إلى الرقم الذهبي (${r}) في الشريط وفي أسفل بيت القسمة!`,
+        kind: "remainder",
+      },
+      {
+        title: "6. التحقق السحري بالضرب",
+        mood: "wow",
+        text:
+          r > 0
+            ? `نرجع إلى البداية: <b class="num">${b} × ${q} + ${r} = ${a}</b>! حلّك صحيح <span class="num">100%</span>!`
+            : `نرجع إلى البداية: <b class="num">${b} × ${q} = ${a}</b>! حلّك صحيح <span class="num">100%</span>!`,
+        look: `الألوان تحكي القصة: البنفسجي × الأخضر${r > 0 ? " + الذهبي" : ""} = الأزرق!`,
+        kind: "verify",
+      },
+    ];
+  }
+
+  /* ===================== Step Animation Timer Manager ===================== */
+  let animTimers = [];
+  let animToken = 0;
+  function clearAnimTimers() {
+    animTimers.forEach((t) => clearTimeout(t));
+    animTimers = [];
+    animToken++;
+  }
+  function later(fn, ms, token) {
+    const id = setTimeout(() => {
+      if (token === animToken) fn();
+    }, ms);
+    animTimers.push(id);
+  }
+
+  /* ===================== State for Lesson ===================== */
+  let curEx = EXAMPLES[0];
+  let curStep = 0;
+  let selectedEqPart = null;
+
+  function renderTabs() {
+    const wrap = $("exampleTabs");
+    wrap.innerHTML = EXAMPLES.map((ex) => {
+      const active = ex.id === curEx.id ? " active" : "";
+      const done = doneLessons.includes(ex.id)
+        ? `<span class="done-star">★</span>`
+        : "";
+      return `<button class="tab${active}" type="button" role="tab" data-id="${ex.id}" aria-selected="${ex.id === curEx.id}">${ex.a} ÷ ${ex.b}${done}</button>`;
+    }).join("");
+  }
+
+  function renderEqStage() {
+    const { a, b } = curEx;
+    const q = Math.floor(a / b),
+      r = a % b;
+    const row = $("eqRow");
+    row.innerHTML = `
+    <button type="button" class="eq-part p-div${selectedEqPart === "div" ? " selected" : ""}" data-part="div">${a}<small>المقسوم</small></button>
+    <span class="eq-op">÷</span>
+    <button type="button" class="eq-part p-dvs${selectedEqPart === "dvs" ? " selected" : ""}" data-part="dvs">${b}<small>حجم المجموعة</small></button>
+    <span class="eq-op">=</span>
+    <button type="button" class="eq-part p-quo${selectedEqPart === "quo" ? " selected" : ""}" data-part="quo">${q}<small>المجموعات</small></button>
+    ${r > 0 ? `<button type="button" class="eq-part p-rem${selectedEqPart === "rem" ? " selected" : ""}" data-part="rem">باقي ${r}<small>المتبقي</small></button>` : ""}
+  `;
+    const msgs = {
+      div: `العدد الكبير <b class="c-div num">${a}</b>: هو كل الأشياء التي نملكها في البداية!`,
+      dvs: `العدد <b class="c-dvs num">${b}</b>: نضع <b class="num">${b}</b> أشياء داخل كل مجموعة واحدة.`,
+      quo: `الناتج <b class="c-quo num">${q}</b>: هذا هو عدد المجموعات الكاملة التي صنعناها.`,
+      rem: `الباقي <b class="c-rem num">${r}</b>: بقي <b class="num">${r}</b> خارج السلال لأنه أصغر من <b class="num">${b}</b>.`,
+    };
+    const bubble = $("eqBubble");
+    bubble.innerHTML = selectedEqPart
+      ? `💡 ${msgs[selectedEqPart]}`
+      : `👆 اضغط على أي عدد فوق لتفهم معناه!`;
+    bubble.classList.remove("pop");
+    void bubble.offsetWidth;
+    bubble.classList.add("pop");
+  }
+
+  $("exampleTabs").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-id]");
+    if (!btn) return;
+    const ex = EXAMPLES.find((x) => x.id === btn.dataset.id);
+    if (!ex) return;
+    sfx.pop();
+    curEx = ex;
+    curStep = 0;
+    selectedEqPart = null;
+    renderTabs();
+    renderEqStage();
+    renderStep();
+  });
+
+  $("eqRow").addEventListener("click", (e) => {
+    const p = e.target.closest(".eq-part");
+    if (!p) return;
+    sfx.pop();
+    selectedEqPart = p.dataset.part;
+    renderEqStage();
+  });
+
+  /* ===================== Shared Visual Builders ===================== */
+  function buildNumberLineSVG(a, b, animate = true) {
+    const q = Math.floor(a / b);
+    const r = a % b;
+    const used = q * b;
+    if (a === 0 || b <= 0) {
+      return `<div style="padding:18px;font-weight:700;color:var(--muted)">العدد <span class="num">0</span> — لا توجد قفزات!</div>`;
+    }
+
+    const hops = [];
+    if (q === 0) {
+      hops.push({ from: 0, to: b, label: `+${b}`, over: true, turbo: false });
+    } else if (q <= 10) {
+      for (let i = 1; i <= q; i++) {
+        hops.push({
+          from: (i - 1) * b,
+          to: i * b,
+          label: `+${b}`,
+          turbo: false,
+          idx: i,
+        });
+      }
+    } else {
+      const tens = Math.floor(q / 10);
+      let pos = 0;
+      if (tens >= 1) {
+        const jump = tens * 10 * b;
+        hops.push({
+          from: 0,
+          to: jump,
+          label: `${tens * 10}× = +${jump}`,
+          turbo: true,
+        });
+        pos = jump;
+      }
+      const remQ = q - tens * 10;
+      for (let i = 1; i <= remQ; i++) {
+        hops.push({ from: pos, to: pos + b, label: `+${b}`, turbo: false });
+        pos += b;
+      }
+    }
+
+    const maxVal = Math.max(
+      a,
+      used,
+      q === 0 ? b : q * b + Math.max(b * 0.4, r),
+    );
+    const axisMax = Math.ceil(maxVal * 1.08);
+    const W = 560,
+      H = 205,
+      L = 34,
+      R = 30,
+      baseY = 148;
+    const toX = (v) => L + (v / axisMax) * (W - L - R);
+
+    let arcs = "";
+    let points = "";
+    hops.forEach((h, i) => {
+      const x1 = toX(h.from),
+        x2 = toX(h.to);
+      const span = Math.max(20, x2 - x1);
+      const arcH = h.turbo ? 94 : Math.min(72, Math.max(36, span * 0.56));
+      const midX = (x1 + x2) / 2;
+      const ctrlY = baseY - arcH;
+      const stroke = h.over ? "#cf483a" : h.turbo ? "#6d4aa6" : "#1d8a5b";
+      const sw = h.turbo ? 4.2 : 3.4;
+      const dashAttr = h.over ? `stroke-dasharray="7 6"` : "";
+      const delay = animate && !REDUCED ? (i * 0.17).toFixed(2) : "0";
+      const cls = animate && !REDUCED && !h.over ? "nl-arc" : "";
+      const labelColor = h.over ? "#b42e20" : h.turbo ? "#5b3694" : "#156d47";
+      const labelY = Math.max(22, baseY - arcH * 0.62 - 6);
+      const lblText = h.turbo
+        ? h.label
+        : hops.length <= 7 || i === 0 || i === hops.length - 1 || i % 2 === 1
+          ? h.label
+          : "";
+      arcs += `
+      <path class="${cls}" pathLength="100" d="M ${x1} ${baseY} Q ${midX} ${ctrlY} ${x2} ${baseY}"
+        fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" ${dashAttr}
+        style="animation-delay:${delay}s"/>
+      ${
+        lblText
+          ? `<text x="${midX}" y="${labelY}" text-anchor="middle" fill="${labelColor}" font-family="Fredoka,sans-serif" font-size="${h.turbo ? 15 : 13}" font-weight="700"
+        ${animate && !REDUCED ? `opacity="0" style="animation:fadeIn .25s ${delay}s forwards"` : ""}>${lblText}</text>`
+          : ""
+      }
+    `;
+      const isLast = !h.over && i === hops.length - 1;
+      const showNum =
+        h.over || isLast || h.turbo || hops.length <= 6 || i % 2 === 1;
+      const tickY =
+        baseY + (i % 2 === 1 && hops.length > 6 && !isLast ? 34 : 22);
+      points += `
+      <circle cx="${x2}" cy="${baseY}" r="${isLast ? 8 : 5.5}" fill="${h.over ? "#cf483a" : isLast ? "#f4b93b" : "#1d8a5b"}" stroke="#fff" stroke-width="2"
+        ${animate && !REDUCED ? `opacity="0" style="animation:fadeIn .2s ${(Number(delay) + 0.18).toFixed(2)}s forwards"` : ""}/>
+      ${isLast ? `<circle cx="${x2}" cy="${baseY}" r="14" fill="none" stroke="#f4b93b" stroke-width="3" opacity=".75"/>` : ""}
+      ${showNum ? `<text x="${x2}" y="${tickY}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="${isLast ? 17 : 13.5}" font-weight="700" fill="${h.over ? "#b42e20" : isLast ? "#9e5c04" : "#284c3c"}">${h.to}</text>` : ""}
+    `;
+    });
+
+    const wallX = toX(a);
+    const gapBadge =
+      r > 0 && q > 0
+        ? `<line x1="${toX(used)}" y1="${baseY}" x2="${wallX}" y2="${baseY}" stroke="#d67d12" stroke-width="6" stroke-linecap="round"/>
+       <rect x="${Math.min(W - 88, Math.max(8, (toX(used) + wallX) / 2 - 34))}" y="${baseY - 40}" width="68" height="22" rx="11" fill="#fff3db" stroke="#e4a836" stroke-width="2"/>
+       <text x="${Math.min(W - 54, Math.max(42, (toX(used) + wallX) / 2))}" y="${baseY - 25}" text-anchor="middle" font-family="IBM Plex Sans Arabic,sans-serif" font-size="11.5" font-weight="700" fill="#8f5406">باقي ${r}</text>`
+        : "";
+
+    return `
+  <div class="nl-wrap">
+    <svg class="nl-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="خط الأعداد للقسمة ${a} على ${b}">
+      <line x1="${L - 8}" y1="${baseY}" x2="${W - R + 8}" y2="${baseY}" stroke="#c9c2af" stroke-width="5" stroke-linecap="round"/>
+      <line x1="${wallX}" y1="30" x2="${wallX}" y2="${baseY + 46}" stroke="#216ca8" stroke-width="3" stroke-dasharray="6 5"/>
+      <rect x="${Math.max(6, Math.min(W - 56, wallX - 24))}" y="8" width="48" height="24" rx="12" fill="#216ca8"/>
+      <text x="${Math.max(30, Math.min(W - 32, wallX))}" y="25" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14" font-weight="700" fill="#fff">${a}</text>
+      ${arcs}
+      ${gapBadge}
+      <circle cx="${L}" cy="${baseY}" r="6" fill="#284c3c"/>
+      <text x="${L}" y="${baseY + 23}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14" font-weight="700" fill="#284c3c">0</text>
+      ${points}
+    </svg>
+  </div>`;
+  }
+
+  function buildLongDivisionHTML(a, b, animate = false) {
+    const animationAttribute = animate ? " data-enter='true'" : "";
+    return `<division-artifact dividend="${a}" divisor="${b}" kicker="مختبر القسمة المطوّلة" show-multiples${animationAttribute}></division-artifact>`;
+  }
+
+  function buildGroupsHTML(a, b, limit = 16) {
+    const q = Math.floor(a / b),
+      r = a % b;
+    const compact = q > 9 || b > 8;
+    const showQ = Math.min(q, limit);
+    let html = `<div class="baskets-grid">`;
+    for (let i = 0; i < showQ; i++) {
+      html += `<div class="basket filled${compact ? " compact" : ""}">
+      <div class="basket-head"><span>#${i + 1}</span><span class="cnt">${b}</span></div>
+      <div class="basket-dots">${Array.from({ length: b }, () => `<i class="token green ${compact ? "xs" : "sm"}"></i>`).join("")}</div>
+    </div>`;
+    }
+    if (q > limit) {
+      html += `<div class="basket filled compact" style="display:grid;place-items:center;font-weight:700;color:var(--quotient);font-size:13px"><span class="num">+${q - limit}</span>مجموعة</div>`;
+    }
+    html += `</div>`;
+    if (r > 0) {
+      html += `<div style="text-align:center"><div class="leftover-tray"><span>الباقي:</span>${Array.from({ length: Math.min(r, 24) }, () => `<i class="token gold sm"></i>`).join("")}${r > 24 ? `<span class="num">(${r})</span>` : ""}<b class="num c-rem">${r}</b></div></div>`;
+    } else if (q > 0) {
+      html += `<div style="text-align:center"><div class="exact-badge">✓ لا يوجد باقٍ! (الباقي <span class="num">0</span>)</div></div>`;
+    }
+    return html;
+  }
+
+  /* ===================== Render Current Step & Single-Step Animation ===================== */
+  function renderStep() {
+    clearAnimTimers();
+    const token = animToken;
+    const { a, b } = curEx;
+    const q = Math.floor(a / b),
+      r = a % b,
+      used = q * b,
+      nextMul = (q + 1) * b;
+    const steps = buildSteps(a, b);
+    const s = steps[curStep];
+
+    $("stepDots").innerHTML = steps
+      .map((_, idx) => {
+        const cls = idx === curStep ? "active" : idx < curStep ? "done" : "";
+        return `<button type="button" class="step-dot ${cls}" data-step="${idx}" aria-label="الخطوة ${idx + 1}" aria-selected="${idx === curStep}">${idx + 1}</button>`;
+      })
+      .join("");
+    $("stepCounter").textContent = `${curStep + 1} / ${steps.length}`;
+    $("progressFill").style.width = `${((curStep + 1) / steps.length) * 100}%`;
+
+    const mascot = $("mascotWrap");
+    mascot.innerHTML = mascotSVG(s.mood);
+    mascot.classList.remove("bounce");
+    void mascot.offsetWidth;
+    mascot.classList.add("bounce");
+    $("lookHereText").textContent = s.look;
+
+    $("stepHeading").textContent = s.title;
+    $("stepDesc").innerHTML = s.text;
+
+    $("prevBtn").disabled = curStep === 0;
+    const isLast = curStep === steps.length - 1;
+    $("nextBtn").textContent = isLast ? "↻ أعد الدرس" : "التالي ←";
+    $("nextBtn").classList.remove("pulse-next");
+
+    const stage = $("stepStage");
+
+    if (s.kind === "intro") {
+      const showTokens = Math.min(a, 54);
+      stage.innerHTML = `
+      <div class="live-stats">
+        <div class="stat-chip spotlight"><span>المجموع الكلي:</span><b class="c-div">${a}</b></div>
+        <div class="stat-chip"><span>حجم كل سلة:</span><b class="c-dvs">${b}</b></div>
+      </div>
+      <div class="pile-box">
+        ${Array.from({ length: showTokens }, (_, i) => `<i class="token sm${REDUCED ? "" : " pop-in"}" style="animation-delay:${Math.min(i * 12, 420)}ms"></i>`).join("")}
+        ${a > showTokens ? `<span class="stat-chip" style="padding:3px 9px"><b class="c-div" style="font-size:15px">+${a - showTokens}</b></span>` : ""}
+      </div>
+      <div style="text-align:center;margin-top:12px">
+        <div class="look-arrow" style="margin-bottom:6px">👇 كل سلة تتسع لـ ${b} فقط</div>
+        <div style="display:flex;justify-content:center">
+          <div class="basket empty spotlight" style="min-width:130px;max-width:180px">
+            <div class="basket-head"><span>سلة فارغة</span><span class="cnt">${b}</span></div>
+            <div class="basket-dots">${Array.from({ length: b }, () => `<i class="slot-empty"></i>`).join("")}</div>
+          </div>
+        </div>
+      </div>`;
+      later(() => $("nextBtn").classList.add("pulse-next"), 700, token);
+    } else if (s.kind === "pack") {
+      const compact = q > 9 || b > 8;
+      const basketsHTML = Array.from({ length: q }, (_, i) => {
+        const divider =
+          q > 10 && i === 10
+            ? `<div class="chunk-divider">أول <span class="num">10</span> مجموعات = <span class="num">${10 * b}</span> &nbsp;|&nbsp; نضيف <span class="num">${q - 10}</span> مجموعات إضافية</div>`
+            : "";
+        return `${divider}<div class="basket empty${compact ? " compact" : ""}" id="sb-${i}">
+        <div class="basket-head"><span>#${i + 1}</span><span class="cnt">${b}</span></div>
+        <div class="basket-dots" id="sbd-${i}">${Array.from({ length: b }, () => `<i class="slot-empty"></i>`).join("")}</div>
+      </div>`;
+      }).join("");
+      stage.innerHTML = `
+      <div class="live-stats">
+        <div class="stat-chip" id="stRemChip"><span>المتبقي بالكومة:</span><b class="c-div" id="stRemVal">${a}</b></div>
+        <div class="stat-chip spotlight" id="stGrpChip"><span>المجموعات الكاملة:</span><b class="c-quo" id="stGrpVal">0</b></div>
+      </div>
+      <div class="baskets-grid">${basketsHTML}</div>
+      <div style="text-align:center" id="stEndArea"></div>`;
+
+      const perMs = REDUCED
+        ? 0
+        : Math.min(200, Math.max(95, Math.floor(1700 / Math.max(q, 1))));
+      let left = a;
+      for (let i = 0; i < q; i++) {
+        later(
+          () => {
+            const el = $(`sb-${i}`);
+            const dots = $(`sbd-${i}`);
+            if (!el || !dots) return;
+            el.classList.remove("empty");
+            el.classList.add(
+              q > 10 && i >= 10 ? "extra-filled" : "filled",
+              "just-filled",
+            );
+            dots.innerHTML = Array.from(
+              { length: b },
+              () => `<i class="token green ${compact ? "xs" : "sm"}"></i>`,
+            ).join("");
+            left -= b;
+            const rv = $("stRemVal"),
+              gv = $("stGrpVal");
+            if (rv) rv.textContent = left;
+            if (gv) gv.textContent = i + 1;
+            const gc = $("stGrpChip");
+            if (gc) {
+              gc.classList.remove("pop");
+              void gc.offsetWidth;
+              gc.classList.add("pop");
+            }
+            if (!REDUCED) sfx.hop(i);
+          },
+          120 + i * perMs,
+          token,
+        );
+      }
+      later(
+        () => {
+          const end = $("stEndArea");
+          if (!end) return;
+          if (r > 0) {
+            end.innerHTML = `<div class="leftover-tray spotlight"><span>👀 الباقي:</span>${Array.from({ length: r }, () => `<i class="token gold sm pop-in"></i>`).join("")}<b class="num c-rem">${r}</b><span>(لا تكفي لسلة!)</span></div>`;
+            if (!REDUCED) sfx.bonk();
+          } else {
+            end.innerHTML = `<div class="exact-badge spotlight">✓ قسمة تامة! الباقي <span class="num">0</span></div>`;
+            if (!REDUCED) sfx.chime();
+          }
+          $("nextBtn").classList.add("pulse-next");
+        },
+        180 + q * perMs,
+        token,
+      );
+    } else if (s.kind === "numberline") {
+      stage.innerHTML = `
+      <div class="live-stats">
+        <div class="stat-chip"><span>كل قفزة:</span><b class="c-dvs">+${b}</b></div>
+        <div class="stat-chip spotlight"><span>وصلنا إلى:</span><b class="c-quo">${used}</b></div>
+        <div class="stat-chip"><span>الجدار:</span><b class="c-div">${a}</b></div>
+      </div>
+      ${buildNumberLineSVG(a, b, true)}
+      <div style="text-align:center;margin-top:8px;font-size:12.5px;font-weight:700;color:var(--muted)">
+        ${q > 10 ? `🚀 استعملنا قفزة ذكية <span class="num c-dvs">10× = ${10 * b}</span> ثم <span class="num c-quo">${q - 10}</span> قفزات صغيرة!` : `قفزنا <span class="num c-quo">${q}</span> مرات بالضبط!`}
+      </div>`;
+      const hopCount = q <= 10 ? q : 1 + (q - 10);
+      for (let i = 0; i < Math.min(hopCount, 10); i++) {
+        later(
+          () => {
+            if (!REDUCED) sfx.hop(i);
+          },
+          i * 170,
+          token,
+        );
+      }
+      later(
+        () => $("nextBtn").classList.add("pulse-next"),
+        Math.max(700, hopCount * 170 + 200),
+        token,
+      );
+    } else if (s.kind === "compare") {
+      const maxW = Math.max(nextMul, a);
+      const pctGood = (used / maxW) * 100;
+      const pctBad = (nextMul / maxW) * 100;
+      const pctWall = (a / maxW) * 100;
+      stage.innerHTML = `
+      <div style="text-align:center;margin-bottom:10px">
+        <span class="look-arrow">👇 الخط الأزرق المنقّط = الحد الأقصى (${a})</span>
+      </div>
+      <div class="compare-wrap">
+        <div class="compare-row good spotlight">
+          <div class="compare-meta">
+            <span class="compare-eq"><span class="c-dvs">${b}</span> × <span class="c-quo">${q}</span> = <span class="c-quo">${used}</span></span>
+            <span class="status-pill ok">✓ يناسب!</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill green" style="width:${pctGood}%">${used}</div>
+            <div class="wall-line" style="left:${pctWall}%"><span class="wall-flag">${a}</span></div>
+          </div>
+        </div>
+        <div class="compare-row bad">
+          <div class="compare-meta">
+            <span class="compare-eq"><span class="c-dvs">${b}</span> × <span class="c-over">${q + 1}</span> = <span class="c-over">${nextMul}</span></span>
+            <span class="status-pill no">✕ تجاوز بـ +${nextMul - a}</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill red${REDUCED ? "" : " shake-it"}" style="width:${pctBad}%">${nextMul}</div>
+            <div class="wall-line" style="left:${pctWall}%"><span class="wall-flag">${a}</span></div>
+          </div>
+        </div>
+      </div>`;
+      later(
+        () => {
+          if (!REDUCED) sfx.bonk();
+        },
+        680,
+        token,
+      );
+      later(() => $("nextBtn").classList.add("pulse-next"), 1150, token);
+    } else if (s.kind === "remainder") {
+      const usedPct = a > 0 ? Math.max(8, (used / a) * 100) : 0;
+      const remPct = a > 0 && r > 0 ? Math.max(12, (r / a) * 100) : 0;
+      stage.innerHTML = `
+      <div class="split-stage">
+        <div class="sub-card">
+          <div class="ld-title" style="margin-bottom:8px">نطرح ما استعملناه</div>
+          <div class="sub-eq">
+            <span class="c-div">${a}</span>
+            <span style="color:#8e7953">−</span>
+            <span class="c-quo">${used}</span>
+            <span style="color:#8e7953">=</span>
+            <span class="${r > 0 ? "c-rem" : "c-quo"} spotlight" style="padding:2px 11px;border-radius:12px;background:${r > 0 ? "var(--rem-soft)" : "var(--quotient-soft)"}">${r}</span>
+          </div>
+          <div class="split-bar">
+            <div class="split-used" style="width:${r > 0 ? Math.min(usedPct, 100 - remPct) : 100}%">${used}</div>
+            ${r > 0 ? `<div class="split-rem" style="width:${remPct}%">${r}</div>` : ""}
+          </div>
+          <div style="margin-top:10px;font-size:12px;font-weight:700;color:${r > 0 ? "#8f5406" : "#156d47"}">
+            ${r > 0 ? `الباقي <span class="num">${r}</span> أصغر من <span class="num">${b}</span> ✓` : `لم يبقَ أي شيء خارج السلال!`}
+          </div>
+        </div>
+        ${buildLongDivisionHTML(a, b, true)}
+      </div>`;
+      later(
+        () => {
+          if (!REDUCED) sfx.pop();
+        },
+        450,
+        token,
+      );
+      later(() => $("nextBtn").classList.add("pulse-next"), 1150, token);
+    } else if (s.kind === "verify") {
+      const showRows = Math.min(q, 10);
+      const arrayRows = Array.from(
+        { length: showRows },
+        (_, i) => `
+      <div class="array-row">
+        <span class="array-idx">${i + 1}</span>
+        ${Array.from({ length: Math.min(b, 10) }, () => `<i class="token green sm"></i>`).join("")}
+      </div>`,
+      ).join("");
+
+      stage.innerHTML = `
+      <div class="verify-eq spotlight" style="border-radius:20px;background:#fff;border:2.5px solid var(--gold)">
+        <div class="verify-tile c-dvs" style="background:var(--divisor-soft);border-color:#d2bdf3;animation-delay:0s">${b}<small>حجم المجموعة</small></div>
+        <span class="verify-op">×</span>
+        <div class="verify-tile c-quo" style="background:var(--quotient-soft);border-color:#98dcba;animation-delay:.16s">${q}<small>المجموعات</small></div>
+        ${
+          r > 0
+            ? `
+          <span class="verify-op">+</span>
+          <div class="verify-tile c-rem" style="background:var(--rem-soft);border-color:#f2cb73;animation-delay:.32s">${r}<small>الباقي</small></div>
+        `
+            : ""
+        }
+        <span class="verify-op">=</span>
+        <div class="verify-tile c-div" style="background:var(--dividend-soft);border-color:#aad3f5;animation-delay:.48s">${a}<small>الأصل</small></div>
+      </div>
+      <div style="text-align:center;margin-top:8px">
+        <div class="array-grid">
+          ${arrayRows}
+          ${q > showRows ? `<div style="font-size:11px;font-weight:700;color:var(--quotient);text-align:center">+ ${q - showRows} صفوف أخرى</div>` : ""}
+        </div>
+        ${r > 0 ? `<div style="margin-top:8px"><div class="leftover-tray" style="margin:0;padding:6px 12px">${Array.from({ length: r }, () => `<i class="token gold sm"></i>`).join("")}<span class="num">+ ${r}</span></div></div>` : ""}
+      </div>`;
+
+      if (!REDUCED) sfx.fanfare();
+      launchConfetti(48);
+      if (!doneLessons.includes(curEx.id)) {
+        markExampleComplete(curEx.id);
+        renderTabs();
+      }
+    }
+  }
+
+  $("stepDots").addEventListener("click", (e) => {
+    const d = e.target.closest("button[data-step]");
+    if (!d) return;
+    sfx.pop();
+    curStep = Number(d.dataset.step);
+    renderStep();
+  });
+  $("prevBtn").addEventListener("click", () => {
+    if (curStep > 0) {
+      sfx.pop();
+      curStep--;
+      renderStep();
+    }
+  });
+  $("replayBtn").addEventListener("click", () => {
+    sfx.pop();
+    renderStep();
+  });
+  $("nextBtn").addEventListener("click", () => {
+    const total = buildSteps(curEx.a, curEx.b).length;
+    sfx.pop();
+    if (curStep >= total - 1) curStep = 0;
+    else curStep++;
+    renderStep();
+  });
+  $("startBtn").addEventListener("click", () => {
+    sfx.pop();
+    $("lesson").scrollIntoView({ behavior: "smooth" });
+  });
+
+  /* ===================== Hands-on Pack Game ===================== */
+  const GAME_PRESETS = [
+    [14, 3],
+    [19, 4],
+    [23, 5],
+    [29, 6],
+  ];
+  let gA = 19,
+    gB = 4,
+    gRemaining = 19,
+    gPacked = 0,
+    gBusy = false,
+    gAwarded = false;
+
+  function currentThemeObj() {
+    return THEMES.find((t) => t.id === gameThemeId) || THEMES[0];
+  }
+
+  function renderGameToolbar() {
+    $("gamePresets").innerHTML = GAME_PRESETS.map(
+      ([a, b]) =>
+        `<button type="button" class="preset-chip" data-ga="${a}" data-gb="${b}" style="${a === gA && b === gB ? "background:var(--brand);color:#fff;border-color:var(--brand)" : ""}">${a} ÷ ${b}</button>`,
+    ).join("");
+    $("gameThemes").innerHTML = THEMES.map(
+      (t) =>
+        `<button type="button" class="theme-chip${t.id === gameThemeId ? " active" : ""}" data-tid="${t.id}" aria-label="تغيير الشكل">${t.icon}</button>`,
+    ).join("");
+  }
+
+  function initGame(a = gA, b = gB) {
+    gA = a;
+    gB = b;
+    gRemaining = a;
+    gPacked = 0;
+    gBusy = false;
+    gAwarded = false;
+    renderGameToolbar();
+    renderGameState();
+  }
+
+  function renderGameState() {
+    const q = Math.floor(gA / gB),
+      r = gA % gB;
+    const done = gRemaining < gB;
+    const tSvg = currentThemeObj().svg();
+
+    $("gameEq").innerHTML = `
+    <span class="eq-part p-div" style="cursor:default;min-width:52px;font-size:28px">${gA}<small>الكل</small></span>
+    <span class="eq-op" style="font-size:24px">÷</span>
+    <span class="eq-part p-dvs" style="cursor:default;min-width:52px;font-size:28px">${gB}<small>في السلة</small></span>
+    <span class="eq-op" style="font-size:24px">=</span>
+    <span class="eq-part p-quo" style="cursor:default;min-width:52px;font-size:28px">${done ? q : "?"}<small>سلال</small></span>
+    ${done && r > 0 ? `<span class="eq-part p-rem" style="cursor:default;font-size:20px">باقي ${r}<small>المتبقي</small></span>` : ""}
+  `;
+
+    $("gamePileCount").textContent = gRemaining;
+    $("gameBasketCount").textContent = gPacked;
+
+    const pile = $("gamePile");
+    pile.classList.toggle("rem-mode", done && gRemaining > 0);
+    pile.innerHTML =
+      gRemaining > 0
+        ? Array.from(
+            { length: gRemaining },
+            (_, i) => `<div class="game-item" id="gi-${i}">${tSvg}</div>`,
+          ).join("")
+        : `<div style="padding:18px;font-weight:700;color:var(--quotient);font-size:13px">فارغة تماماً! ✨</div>`;
+
+    const baskets = $("gameBaskets");
+    baskets.innerHTML =
+      gPacked > 0
+        ? Array.from(
+            { length: gPacked },
+            (_, bi) =>
+              `<div class="g-basket"><span class="num-tag">#${bi + 1}</span>${Array.from({ length: gB }, () => tSvg).join("")}</div>`,
+          ).join("")
+        : `<div style="padding:18px;font-weight:600;color:var(--muted);font-size:12.5px">اضغط الزر بالأسفل لملء أول سلة!</div>`;
+
+    const btn = $("gamePackBtn");
+    if (done) {
+      btn.disabled = true;
+      btn.textContent =
+        r > 0 ? `لا تكفي لسلة! (الباقي ${r})` : "اكتملت كل السلال! ✓";
+      const res = $("gameResult");
+      res.hidden = false;
+      res.className = "game-result";
+      res.innerHTML = `
+      <div style="font-size:18px;font-weight:700;color:#155e3d">أحسنت يا بطل! ⭐</div>
+      <div class="num" style="font-size:26px;font-weight:700;margin:6px 0">
+        <span class="c-div">${gA}</span> ÷ <span class="c-dvs">${gB}</span> = <span class="c-quo">${q}</span>
+        ${r > 0 ? `<span class="c-rem" style="font-size:19px"> (والباقي ${r})</span>` : ""}
+      </div>
+      <div class="num" style="font-size:15px;font-weight:700;color:#3c574a">
+        <span class="c-dvs">${gB}</span> × <span class="c-quo">${q}</span>${r > 0 ? ` + <span class="c-rem">${r}</span>` : ""} = <span class="c-div">${gA}</span>
+      </div>`;
+      if (!gAwarded) {
+        gAwarded = true;
+        addStars(1);
+        if (!REDUCED) sfx.fanfare();
+        launchConfetti(38);
+      }
+    } else {
+      btn.disabled = false;
+      btn.textContent = `ضع ${gB} في سلة واحدة ←`;
+      $("gameResult").hidden = true;
+    }
+  }
+
+  function animateFlyPack() {
+    if (gBusy || gRemaining < gB) return;
+    gBusy = true;
+    const pileItems = Array.from(
+      $("gamePile").querySelectorAll(".game-item"),
+    ).slice(-gB);
+    const targetRect = $("gameBaskets").getBoundingClientRect();
+    const layer = $("flyingLayer");
+    const tSvg = currentThemeObj().svg();
+
+    if (REDUCED || !pileItems.length) {
+      gRemaining -= gB;
+      gPacked++;
+      gBusy = false;
+      renderGameState();
+      return;
+    }
+
+    sfx.hop(gPacked);
+    const tx = targetRect.left + targetRect.width / 2;
+    const ty = targetRect.top + Math.min(70, targetRect.height / 2);
+
+    const anims = pileItems.map((el, idx) => {
+      const r = el.getBoundingClientRect();
+      const clone = document.createElement("div");
+      clone.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;pointer-events:none;z-index:960;`;
+      clone.innerHTML = tSvg;
+      layer.appendChild(clone);
+      el.style.opacity = "0";
+      const dx = tx - (r.left + r.width / 2) + (idx - gB / 2) * 8;
+      const dy = ty - (r.top + r.height / 2);
+      const anim = clone.animate(
+        [
+          { transform: "translate(0,0) scale(1)", opacity: 1 },
+          {
+            transform: `translate(${dx * 0.5}px, ${dy * 0.4 - 46}px) scale(1.2)`,
+            opacity: 1,
+            offset: 0.5,
+          },
+          { transform: `translate(${dx}px, ${dy}px) scale(.75)`, opacity: 0.9 },
+        ],
+        {
+          duration: 420,
+          delay: idx * 45,
+          easing: "cubic-bezier(.25,.9,.35,1)",
+          fill: "forwards",
+        },
+      );
+      return anim.finished.catch(() => {}).finally(() => clone.remove());
+    });
+
+    Promise.all(anims).finally(() => {
+      gRemaining -= gB;
+      gPacked++;
+      gBusy = false;
+      renderGameState();
+    });
+  }
+
+  $("gamePackBtn").addEventListener("click", animateFlyPack);
+  $("gameResetBtn").addEventListener("click", () => {
+    sfx.pop();
+    initGame(gA, gB);
+  });
+  $("gameNewBtn").addEventListener("click", () => {
+    sfx.pop();
+    const b = 2 + Math.floor(Math.random() * 6);
+    const q = 2 + Math.floor(Math.random() * 5);
+    const r = Math.floor(Math.random() * b);
+    initGame(b * q + r, b);
+  });
+  $("gamePresets").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-ga]");
+    if (!btn) return;
+    sfx.pop();
+    initGame(Number(btn.dataset.ga), Number(btn.dataset.gb));
+  });
+  $("gameThemes").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-tid]");
+    if (!btn) return;
+    sfx.pop();
+    gameThemeId = btn.dataset.tid;
+    renderGameToolbar();
+    renderGameState();
+  });
+
+  /* ===================== Number Lab / Visual Calculator ===================== */
+  const LAB_PRESETS = [
+    [12, 4],
+    [25, 5],
+    [37, 6],
+    [50, 7],
+    [100, 9],
+  ];
+  let labView = "groups";
+
+  $("labPresets").innerHTML = LAB_PRESETS.map(
+    ([a, b]) =>
+      `<button type="button" class="preset-chip" data-la="${a}" data-lb="${b}">${a} ÷ ${b}</button>`,
+  ).join("");
+
+  function renderLab() {
+    let rawA = $("labA").value;
+    let rawB = $("labB").value;
+    let a =
+      rawA === ""
+        ? 0
+        : Math.max(0, Math.min(999, Math.floor(Number(rawA) || 0)));
+    let b = rawB === "" ? 1 : Math.floor(Number(rawB));
+    const warn = $("labWarn");
+
+    if (b <= 0 || Number.isNaN(b)) {
+      warn.style.display = "block";
+      warn.textContent = "لا يمكن القسمة على 0! اختر عدداً من 1 إلى 99.";
+      $("labEq").innerHTML =
+        `<span class="c-div">${a}</span> ÷ <span class="c-over">0</span> = <span class="c-over">?</span>`;
+      $("labProof").textContent = "لأننا لا نستطيع صنع مجموعات فارغة!";
+      $("labVisual").innerHTML = "";
+      return;
+    }
+    warn.style.display = "none";
+    b = Math.min(99, b);
+    const q = Math.floor(a / b),
+      r = a % b;
+
+    $("labEq").innerHTML = `
+    <span class="c-div">${a}</span>
+    <span style="color:#8e7953">÷</span>
+    <span class="c-dvs">${b}</span>
+    <span style="color:#8e7953">=</span>
+    <span class="c-quo">${q}</span>
+    ${
+      r > 0
+        ? `<span class="status-pill" style="background:var(--rem-soft);color:#9f5a08;font-size:15px">الباقي <span class="num">${r}</span></span>`
+        : `<span class="status-pill ok" style="font-size:14px">تامة ✓</span>`
+    }
+  `;
+    $("labProof").innerHTML =
+      `<span class="num"><b class="c-dvs">${b}</b> × <b class="c-quo">${q}</b>${r > 0 ? ` + <b class="c-rem">${r}</b>` : ""} = <b class="c-div">${a}</b></span>`;
+
+    const vis = $("labVisual");
+    if (labView === "groups") {
+      if (a === 0) {
+        vis.innerHTML = `<div style="padding:14px;font-weight:700;color:var(--muted)">0 أشياء ← 0 مجموعات!</div>`;
+      } else if (b > 24) {
+        vis.innerHTML = `<div style="padding:14px;font-weight:700;color:#3d5649">كل مجموعة فيها <span class="num c-dvs">${b}</span> عنصراً — نحصل على <span class="num c-quo">${q}</span> مجموعة${r > 0 ? ` ويتبقى <span class="num c-rem">${r}</span>` : ""}. (جرّب «خط الأعداد» أو «القسمة المطوّلة»!)</div>`;
+      } else {
+        vis.innerHTML = buildGroupsHTML(a, b, 18);
+      }
+    } else if (labView === "line") {
+      vis.innerHTML = buildNumberLineSVG(a, b, false);
+    } else {
+      vis.innerHTML = `<div style="max-width:690px;margin:auto">${buildLongDivisionHTML(a, b, false)}</div>`;
+    }
+  }
+
+  $("labA").addEventListener("input", renderLab);
+  $("labB").addEventListener("input", renderLab);
+  $("labAMinus").addEventListener("click", () => {
+    sfx.pop();
+    $("labA").value = Math.max(0, (Number($("labA").value) || 0) - 1);
+    renderLab();
+  });
+  $("labAPlus").addEventListener("click", () => {
+    sfx.pop();
+    $("labA").value = Math.min(999, (Number($("labA").value) || 0) + 1);
+    renderLab();
+  });
+  $("labBMinus").addEventListener("click", () => {
+    sfx.pop();
+    $("labB").value = Math.max(1, (Number($("labB").value) || 1) - 1);
+    renderLab();
+  });
+  $("labBPlus").addEventListener("click", () => {
+    sfx.pop();
+    $("labB").value = Math.min(99, (Number($("labB").value) || 1) + 1);
+    renderLab();
+  });
+  $("labPresets").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-la]");
+    if (!btn) return;
+    sfx.pop();
+    $("labA").value = btn.dataset.la;
+    $("labB").value = btn.dataset.lb;
+    renderLab();
+  });
+  $("labViewTabs").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-view]");
+    if (!btn) return;
+    sfx.pop();
+    labView = btn.dataset.view;
+    document
+      .querySelectorAll("#labViewTabs .vtab")
+      .forEach((b) => b.classList.toggle("active", b === btn));
+    renderLab();
+  });
+
+  /* ===================== Interactive Multi-Mode Quiz ===================== */
+  let quizDeck = [],
+    qIdx = 0,
+    qStreak = 0,
+    qScore = 0,
+    qResults = [],
+    qAnswered = false,
+    padVal = "";
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function makeChoices(answer, extras = []) {
+    const set = new Set([answer, ...extras]);
+    const offsets = [1, -1, 2, -2, 3];
+    for (const off of offsets) {
+      if (set.size >= 4) break;
+      const cand = answer + off;
+      if (cand >= 0) set.add(cand);
+    }
+    return shuffle(Array.from(set).slice(0, 4));
+  }
+
+  function generateQuizDeck() {
+    const exactPool = [
+      [18, 3],
+      [24, 4],
+      [36, 6],
+      [42, 7],
+      [54, 6],
+      [64, 8],
+      [48, 8],
+      [35, 5],
+    ];
+    const remPool = [
+      [17, 5],
+      [23, 4],
+      [29, 6],
+      [38, 7],
+      [50, 8],
+      [73, 8],
+      [41, 6],
+      [34, 5],
+    ];
+    const e1 = exactPool[Math.floor(Math.random() * exactPool.length)];
+    const e2 = exactPool.filter((x) => x !== e1)[
+      Math.floor(Math.random() * (exactPool.length - 1))
+    ];
+    const r1 = remPool[Math.floor(Math.random() * remPool.length)];
+    const r2 = remPool.filter((x) => x !== r1)[
+      Math.floor(Math.random() * (remPool.length - 1))
+    ];
+    const r3 = [73, 8];
+
+    return [
+      {
+        type: "choice",
+        prompt: "كم مجموعة كاملة نستطيع صنعها؟",
+        a: e1[0],
+        b: e1[1],
+        q: e1[0] / e1[1],
+        r: 0,
+        eqHTML: `<span class="c-div">${e1[0]}</span> ÷ <span class="c-dvs">${e1[1]}</span> = <span class="q-blank">?</span>`,
+        answer: e1[0] / e1[1],
+        options: makeChoices(e1[0] / e1[1]),
+        explain: `${e1[1]} × ${e1[0] / e1[1]} = ${e1[0]} بالضبط!`,
+      },
+      {
+        type: "choice",
+        prompt: "ما هو الباقي (القطع المتبقية خارج السلال)؟",
+        a: r1[0],
+        b: r1[1],
+        q: Math.floor(r1[0] / r1[1]),
+        r: r1[0] % r1[1],
+        eqHTML: `<span class="c-div">${r1[0]}</span> ÷ <span class="c-dvs">${r1[1]}</span> = <span class="c-quo">${Math.floor(r1[0] / r1[1])}</span> <span style="font-size:20px;color:var(--rem)">والباقي</span> <span class="q-blank">?</span>`,
+        answer: r1[0] % r1[1],
+        options: makeChoices(r1[0] % r1[1], [0, r1[1]]),
+        explain: `${r1[1]} × ${Math.floor(r1[0] / r1[1])} = ${Math.floor(r1[0] / r1[1]) * r1[1]}، ثم ${r1[0]} − ${Math.floor(r1[0] / r1[1]) * r1[1]} = ${r1[0] % r1[1]}.`,
+      },
+      {
+        type: "choice",
+        prompt: `أي مضاعف للعدد ${r2[1]} لا يتجاوز ${r2[0]} وهو الأقرب له؟`,
+        a: r2[0],
+        b: r2[1],
+        q: Math.floor(r2[0] / r2[1]),
+        r: r2[0] % r2[1],
+        eqHTML: `<span class="c-dvs">${r2[1]}</span> × ? ≤ <span class="c-div">${r2[0]}</span>`,
+        answer: Math.floor(r2[0] / r2[1]) * r2[1],
+        options: shuffle([
+          (Math.floor(r2[0] / r2[1]) - 1) * r2[1],
+          Math.floor(r2[0] / r2[1]) * r2[1],
+          (Math.floor(r2[0] / r2[1]) + 1) * r2[1],
+          (Math.floor(r2[0] / r2[1]) + 2) * r2[1],
+        ]),
+        explain: `${Math.floor(r2[0] / r2[1]) * r2[1]} أصغر من ${r2[0]}، أما ${(Math.floor(r2[0] / r2[1]) + 1) * r2[1]} فأكبر من ${r2[0]}!`,
+      },
+      {
+        type: "choice",
+        prompt: "أكمل عملية التحقق بالضرب:",
+        a: e2[0],
+        b: e2[1],
+        q: e2[0] / e2[1],
+        r: 0,
+        eqHTML: `<span class="c-dvs">${e2[1]}</span> × <span class="q-blank">?</span> = <span class="c-div">${e2[0]}</span>`,
+        answer: e2[0] / e2[1],
+        options: makeChoices(e2[0] / e2[1]),
+        explain: `لأن ${e2[0]} ÷ ${e2[1]} = ${e2[0] / e2[1]}، فإن ${e2[1]} × ${e2[0] / e2[1]} = ${e2[0]}.`,
+      },
+      {
+        type: "pad",
+        prompt: "اكتب عدد المجموعات الكاملة (بدون الباقي):",
+        a: r3[0],
+        b: r3[1],
+        q: 9,
+        r: 1,
+        eqHTML: `<span class="c-div">73</span> ÷ <span class="c-dvs">8</span> = <span class="q-blank" id="padEqBlank">?</span>`,
+        answer: 9,
+        explain: "8 × 9 = 72، و73 − 72 = 1. أما 8 × 10 = 80 فهي أكبر من 73!",
+      },
+    ];
+  }
+
+  function startQuiz() {
+    quizDeck = generateQuizDeck();
+    qIdx = 0;
+    qStreak = 0;
+    qScore = 0;
+    qResults = [];
+    qAnswered = false;
+    padVal = "";
+    renderQuiz();
+  }
+
+  function renderQuiz() {
+    $("quizStreak").innerHTML =
+      `🔥 السلسلة: <span class="num">${qStreak}</span>`;
+    $("quizDots").innerHTML = quizDeck
+      .map((_, i) => {
+        const cls =
+          i === qIdx && qResults[i] === undefined
+            ? "cur"
+            : qResults[i] === true
+              ? "ok"
+              : qResults[i] === false
+                ? "no"
+                : "";
+        return `<span class="q-dot ${cls}"></span>`;
+      })
+      .join("");
+
+    const body = $("quizBody");
+    if (qIdx >= quizDeck.length) {
+      const msg =
+        qScore === quizDeck.length
+          ? "أسطوري! علامة كاملة! 🏆"
+          : qScore >= 3
+            ? "عمل رائع جداً! 🌟"
+            : "بداية ممتازة، جرّب مرة أخرى! 💪";
+      body.innerHTML = `
+      <div class="quiz-q-card">
+        <div style="font-size:48px">${qScore === quizDeck.length ? "🏆" : "🎉"}</div>
+        <h3 style="margin:6px 0;font-size:22px;color:var(--brand)">${msg}</h3>
+        <div class="num" style="font-size:34px;font-weight:700;color:var(--quotient);margin:8px 0">${qScore} / ${quizDeck.length}</div>
+        <p style="margin:0 0 14px;font-size:13.5px;color:var(--muted)">جمعت نجوماً رائعة في هذا التحدّي!</p>
+        <button class="mm-btn mm-btn-primary" id="quizRestart" type="button">🔄 تحدٍّ جديد بأسئلة مختلفة</button>
+      </div>`;
+      $("quizRestart").addEventListener("click", () => {
+        sfx.pop();
+        startQuiz();
+      });
+      if (qScore >= 4) launchConfetti(60);
+      return;
+    }
+
+    const q = quizDeck[qIdx];
+    qAnswered = false;
+    padVal = "";
+
+    const inputUI =
+      q.type === "choice"
+        ? `<div class="quiz-options">${q.options.map((opt) => `<button type="button" class="opt-btn" data-val="${opt}">${opt}</button>`).join("")}</div>`
+        : `<div class="pad-wrap">
+        <div class="pad-screen" id="padScreen">؟</div>
+        <div class="pad-grid">
+          ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" class="pad-key" data-k="${n}">${n}</button>`).join("")}
+          <button type="button" class="pad-key del" data-k="del">⌫</button>
+          <button type="button" class="pad-key" data-k="0">0</button>
+          <button type="button" class="pad-key enter" data-k="ok">تحقّق</button>
+        </div>
+      </div>`;
+
+    body.innerHTML = `
+    <div class="quiz-q-card">
+      <div class="quiz-prompt">${q.prompt}</div>
+      <div class="quiz-big-eq">${q.eqHTML}</div>
+      ${inputUI}
+      <div id="quizFb"></div>
+    </div>`;
+
+    if (q.type === "choice") {
+      body.querySelectorAll(".opt-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (qAnswered) return;
+          submitQuizAnswer(Number(btn.dataset.val), btn);
+        });
+      });
+    } else {
+      body.querySelectorAll(".pad-key").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (qAnswered) return;
+          const k = btn.dataset.k;
+          sfx.pop();
+          if (k === "del") padVal = padVal.slice(0, -1);
+          else if (k === "ok") {
+            if (padVal === "") return;
+            submitQuizAnswer(Number(padVal), null);
+            return;
+          } else if (padVal.length < 2) padVal += k;
+          $("padScreen").textContent = padVal === "" ? "؟" : padVal;
+          const bl = $("padEqBlank");
+          if (bl) bl.textContent = padVal === "" ? "?" : padVal;
+        });
+      });
+    }
+  }
+
+  function submitQuizAnswer(val, clickedBtn) {
+    const q = quizDeck[qIdx];
+    qAnswered = true;
+    const ok = val === q.answer;
+    qResults[qIdx] = ok;
+    if (ok) {
+      qScore++;
+      qStreak++;
+      addStars(1);
+      if (!REDUCED) sfx.chime();
+      launchConfetti(26);
+    } else {
+      qStreak = 0;
+      if (!REDUCED) sfx.bonk();
+    }
+
+    $("quizStreak").innerHTML =
+      `🔥 السلسلة: <span class="num">${qStreak}</span>`;
+    document.querySelectorAll("#quizBody .opt-btn").forEach((b) => {
+      b.disabled = true;
+      if (Number(b.dataset.val) === q.answer) b.classList.add("correct");
+      else if (b === clickedBtn && !ok) b.classList.add("wrong");
+    });
+
+    const miniDots =
+      q.a <= 42 && q.b <= 8
+        ? `<div class="quiz-mini-vis">${Array.from({ length: Math.min(q.q, 8) }, () => `<span class="basket filled compact" style="min-width:auto;padding:4px 5px;display:flex;gap:2px">${Array.from({ length: q.b }, () => `<i class="token green xs"></i>`).join("")}</span>`).join("")}${q.r > 0 ? `<span class="leftover-tray" style="margin:0;padding:4px 7px;gap:2px">${Array.from({ length: q.r }, () => `<i class="token gold xs"></i>`).join("")}</span>` : ""}</div>`
+        : "";
+
+    $("quizFb").innerHTML = `
+    <div class="quiz-fb ${ok ? "ok" : "no"}">
+      <div><b>${ok ? "رائع يا بطل! إجابة صحيحة ⭐" : `قريب جداً! الجواب الصحيح هو <span class="num">${q.answer}</span>`}</b></div>
+      <div class="num" style="margin-top:4px">${q.explain}</div>
+      ${miniDots}
+      <div style="margin-top:10px">
+        <button class="mm-btn mm-btn-primary mm-btn-sm" id="quizNextBtn" type="button">${qIdx === quizDeck.length - 1 ? "شاهد نتيجتك 🏆" : "السؤال التالي ←"}</button>
+      </div>
+    </div>`;
+    $("quizNextBtn").addEventListener("click", () => {
+      sfx.pop();
+      qIdx++;
+      renderQuiz();
+    });
+    $("quizDots").innerHTML = quizDeck
+      .map((_, i) => {
+        const cls =
+          qResults[i] === true
+            ? "ok"
+            : qResults[i] === false
+              ? "no"
+              : i === qIdx
+                ? "cur"
+                : "";
+        return `<span class="q-dot ${cls}"></span>`;
+      })
+      .join("");
+  }
+
+  /* ===================== Bottom Navigation Scroll Highlight ===================== */
+  const navItems = Array.from(document.querySelectorAll(".mm-bnav-item"));
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            navItems.forEach((a) =>
+              a.classList.toggle("active", a.dataset.sec === en.target.id),
+            );
+          }
+        });
+      },
+      { rootMargin: "-35% 0px -50% 0px", threshold: 0.01 },
+    );
+    ["lesson", "game", "lab", "quiz"].forEach((id) => {
+      const el = $(id);
+      if (el) io.observe(el);
+    });
+  }
+
+  /* ===================== Boot ===================== */
+  renderTabs();
+  renderEqStage();
+  renderStep();
+  initGame(19, 4);
+  renderLab();
+  startQuiz();
+})();
 ```
 
 ---
 
-## 4. How to Add Any Future Artifact (Multiplication, Fractions, Algebra)
+### Final Housekeeping & Verification Checklist
 
-Because `MerselArtifactBase` (`public/artifact/core/artifact-core.js`) owns the header, legend container, step dots, progress bar, `"👀 انظر هنا"` spotlight banner, Next/Prev/Replay controls, and complete-view toggle, a future artifact only needs:
-
-1. A pure math module (e.g. `public/artifact/fractions/assets/fractions-math.js`).
-2. A small Web Component extending `window.MerselArtifactBase`:
-   ```javascript
-   class FractionsArtifact extends window.MerselArtifactBase {
-     computeModel() {
-       /* return pure data model */
-     }
-     buildSteps(model) {
-       /* return step objects with lookText, focusValue, chips, takeaway */
-     }
-     renderLegend(model) {
-       /* return .mm-legend HTML */
-     }
-     renderStage(model, step, stepIdx, showFull) {
-       /* render visual SVG/grid up to stepIdx */
-     }
-     renderExtras(model, stepIdx, showFull) {
-       /* optional verification or summary */
-     }
-   }
-   customElements.define("fractions-artifact", FractionsArtifact);
+1. **Remove unused legacy file:** Delete `public/artifact/long-division/assets/reference.css` (superseded by `mersel-ui.css` + `artifact-core.css`).
+2. **Verify TypeScript + Vite build:**
+   ```bash
+   npx tsc --noEmit && npm run build
    ```
-3. Include `/design-system/mersel-ui.css`, `/artifact/core/artifact-core.css`, and `/artifact/core/artifact-core.js` — guaranteeing 100% visual consistency across all future lessons.
+3. **Check all 3 routes in Chrome/Safari DevTools at `320px`, `360px`, `390px`, `768px`, `1280px`:**
+   - `/` (General Math Hub: compact header, pastel hero + phone mockup, daily progress ring, 4 equal math worlds, filter chips, live search, bottom tab bar)
+   - `/lessons/division/` (Breadcrumb back to `/`, step-by-step division theater, pack game, number lab, quiz buttons properly styled with `.mm-btn`, synced stars)
+   - `/artifact/long-division/` (Responsive 2-col → 5-col playground form, clean `"لمتابعة القسمة."` wording, `44px` step dots, isolated scroll tray for wide `BigInt` work)
+4. **Verify PWA & offline behavior:**
+   - Application → Manifest: confirms **1 single manifest** with `start_url: "/"`, `scope: "/"`, `display: "standalone"`, and no combined `"any maskable"` warning.
+   - Application → Service Workers: confirms `mersel-math-v5` registers and activates across `/`, `/lessons/division/`, and `/artifact/long-division/`.
+   - Toggle **Offline** and reload all 3 routes — all load from cache cleanly without showing the browser error page.
+   - Confirm earned stars inside `/lessons/division/` automatically appear on the landing page's topbar star pill and daily progress card.
+5. **Confirm step-by-step behavior:** Every animation inside the division lesson and `<division-artifact>` waits strictly for the user to click **التالي / Next** (or **إعادة / Replay**) before advancing.
 
 ---
 
-## 5. Verification Commands (`.github/workflows/build.yml`)
+### All Modified / Created Files Recap
 
-After saving the files above and deleting obsolete `public/artifact/long-division/assets/reference.css`, verify everything passes:
-
-```bash
-node --check public/artifact/core/artifact-core.js
-node --check public/artifact/long-division/assets/division-math.js
-node --check public/artifact/long-division/assets/long-division.js
-node tests/artifacts/long-division.test.mjs
-npm install && npm run build
-```
+- **Modified:** `index.html`, `public/manifest.json`, `public/sw.js`, `public/design-system/mersel-ui.css`, `public/artifact/core/artifact-core.css`, `public/artifact/core/artifact-core.js`, `public/artifact/long-division/assets/long-division.css`, `public/artifact/long-division/assets/long-division.js`, `public/artifact/long-division/index.html`, `public/lessons/division/index.html`, `public/lessons/division/assets/lesson.css`, `public/lessons/division/assets/lesson.js`, `src/main.tsx`, `src/styles.css`
+- **Created:** `public/assets/brand-mark.svg`, `public/pwa/mersel-pwa.js`, `src/types/platform.ts`, `src/data/curriculum.ts`, `src/hooks/usePwaInstall.ts`, `src/hooks/usePlatformProgress.ts`, `src/components/Icons.tsx`, `src/components/AppShell.tsx`, `src/components/InstallModal.tsx`, `src/components/PlatformHero.tsx`, `src/components/ProgressPanel.tsx`, `src/components/ModuleExplorer.tsx`, `src/App.tsx`
+- **Unchanged:** `public/artifact/long-division/assets/division-math.js`, `tsconfig.json`, `vite.config.ts`
