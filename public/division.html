@@ -587,44 +587,63 @@ main{max-width:980px;margin:auto;padding:18px 14px 104px}
   animation:popIn .45s .55s cubic-bezier(.34,1.56,.64,1) both;
 }
 
-/* Long division bracket (بيت القسمة) */
+/* Long division artifact: a clear, correctly aligned بيت القسمة */
 .ld-house{
-  background:#fff;border:2px solid var(--line);border-radius:18px;
-  padding:14px 12px;display:flex;flex-direction:column;align-items:center;
+  width:100%;max-width:690px;margin:12px auto;
+  background:linear-gradient(145deg,#fff 0%,#fbfaf5 100%);
+  border:2px solid #e3dece;border-radius:22px;
+  padding:18px 14px 15px;display:flex;flex-direction:column;align-items:center;
+  box-shadow:0 5px 0 #e8e1cf,0 12px 28px rgba(29,51,42,.07);
+  overflow:hidden;
 }
-.ld-title{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px}
-.ld-grid{
-  direction:ltr;display:grid;
-  grid-template-columns:auto 14px auto;
-  align-items:center;justify-items:center;
-  font-family:var(--font-num);font-weight:700;
-  font-size:clamp(24px,6vw,34px);line-height:1.25;
+.ld-title{
+  font-size:15px;font-weight:800;color:#345b48;margin-bottom:2px;
+  letter-spacing:.1px;
 }
-.ld-quo{grid-column:3;grid-row:1;color:var(--quotient);padding:2px 10px 4px;border-radius:10px}
-.ld-dvs{grid-column:1;grid-row:2;color:var(--divisor);padding:6px 10px 6px 4px;border-radius:10px}
-.ld-wall{
-  grid-column:2;grid-row:2;align-self:stretch;justify-self:stretch;
-  border-right:4px solid var(--brand);border-top-right-radius:12px;
-}
-.ld-div{
-  grid-column:3;grid-row:2;color:var(--dividend);
-  border-top:4px solid var(--brand);padding:6px 14px 4px;min-width:74px;text-align:right;
-}
-.ld-minus{grid-column:1;grid-row:3;color:var(--muted);font-size:20px;justify-self:end;padding-right:2px}
-.ld-sub{
-  grid-column:3;grid-row:3;color:#3d5649;
-  border-bottom:3.5px solid #3d5649;padding:2px 14px 5px;min-width:74px;text-align:right;
-}
-.ld-rem{
-  grid-column:3;grid-row:4;color:var(--rem);
-  padding:5px 14px 2px;min-width:74px;text-align:right;border-radius:10px;
-}
+.ld-subtitle{font-size:10px;color:#829087;margin-bottom:7px}
+.ld-art{display:block;width:100%;height:auto;max-height:390px;overflow:visible}
+.ld-art .math-bracket{fill:none;stroke:#245b46;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.ld-art .minus-line{stroke:#465b50;stroke-width:4;stroke-linecap:round}
+.ld-art .num-q{fill:var(--quotient);font-family:var(--font-num);font-weight:700}
+.ld-art .num-dvs{fill:var(--divisor);font-family:var(--font-num);font-weight:700}
+.ld-art .num-div{fill:var(--dividend);font-family:var(--font-num);font-weight:700}
+.ld-art .num-used{fill:#3d5649;font-family:var(--font-num);font-weight:700}
+.ld-art .num-rem{fill:var(--rem);font-family:var(--font-num);font-weight:700}
+.ld-art .callout-box{stroke-width:2}
+.ld-art .callout-text{font-family:var(--font-ar);font-size:15px;font-weight:800;text-anchor:middle;dominant-baseline:middle}
+.ld-art .callout-line{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.ld-art .target-dot{stroke:#fff;stroke-width:2}
+.ld-art .animate-in{transform-box:fill-box;transform-origin:center;animation:popIn .45s cubic-bezier(.34,1.56,.64,1) both}
+.ld-art .draw-in{stroke-dasharray:260;stroke-dashoffset:260;animation:ldDraw .55s ease-out forwards}
+@keyframes ldDraw{to{stroke-dashoffset:0}}
+.ld-art .delay-1{animation-delay:.12s}.ld-art .delay-2{animation-delay:.24s}.ld-art .delay-3{animation-delay:.36s}.ld-art .delay-4{animation-delay:.48s}
 .ld-roles{
-  display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:8px;
+  width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:5px;
 }
-.ld-role{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px}
-.ld-anim{animation:popIn .4s cubic-bezier(.34,1.56,.64,1) both}
-
+.ld-role{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:10.5px;font-weight:800;padding:5px 10px;border-radius:999px;
+  border:1px solid transparent;white-space:nowrap;
+}
+.ld-role b{font-family:var(--font-num);font-size:13px}
+.ld-role.lp-div{background:var(--dividend-soft);color:var(--dividend);border-color:#c5def3}
+.ld-role.lp-dvs{background:var(--divisor-soft);color:var(--divisor);border-color:#ddd0f2}
+.ld-role.lp-quo{background:var(--quotient-soft);color:var(--quotient);border-color:#c6e8d4}
+.ld-role.lp-rem{background:var(--rem-soft);color:#9f5a08;border-color:#f1d8a7}
+.ld-role.lp-used{background:#edf1eb;color:#40584a;border-color:#dbe3d9}
+.ld-proof{
+  direction:ltr;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;
+  width:100%;margin-top:12px;padding:10px 12px;
+  background:#f0f5ef;border:1px solid #dce9dd;border-radius:13px;
+  color:#355b43;font-family:var(--font-num);font-size:clamp(14px,3.3vw,19px);font-weight:700;
+}
+.ld-proof span{direction:rtl;font-family:var(--font-ar);font-size:10px;color:#75857a;font-weight:700}
+@media(max-width:420px){
+  .ld-house{padding:14px 8px 12px;border-radius:17px}
+  .ld-art{max-height:none}
+  .ld-art .callout-text{font-size:14px}
+  .ld-role{font-size:9.5px;padding:4px 8px}
+}
 /* Verify Stage (Step 6) */
 .verify-eq{
   display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
@@ -1822,26 +1841,78 @@ function buildNumberLineSVG(a, b, animate = true) {
 
 function buildLongDivisionHTML(a, b, animate = false) {
   const q = Math.floor(a / b), r = a % b, used = q * b;
-  const cls = animate && !REDUCED ? " ld-anim" : "";
-  const d = step => animate && !REDUCED ? `style="animation-delay:${step * 0.25}s"` : "";
+  const aCls = animate && !REDUCED ? " animate-in" : "";
+  const d = step => animate && !REDUCED ? `delay-${step}` : "";
+  const qSize = q >= 100 ? 43 : q >= 10 ? 49 : 56;
+  const bSize = b >= 10 ? 42 : 54;
+  const aSize = a >= 100 ? 45 : 54;
+  const usedSize = used >= 100 ? 43 : 49;
+  const remSize = r >= 10 ? 43 : 52;
   return `
-  <div class="ld-house">
+  <div class="ld-house" role="group" aria-label="بيت القسمة: ${a} مقسومة على ${b} تساوي ${q} والباقي ${r}">
     <div class="ld-title">بيت القسمة</div>
-    <div class="ld-grid">
-      <div class="ld-quo${cls}" ${d(2)}>${q}</div>
-      <div class="ld-dvs${cls}" ${d(1)}>${b}</div>
-      <div class="ld-wall"></div>
-      <div class="ld-div${cls}" ${d(0)}>${a}</div>
-      <div class="ld-minus${cls}" ${d(3)}>−</div>
-      <div class="ld-sub${cls}" ${d(3)}>${used}</div>
-      <div class="ld-rem${cls}${r > 0 ? " spotlight" : ""}" ${d(4)}>${r}</div>
-    </div>
+    <div class="ld-subtitle">كل رقم له مكان ووظيفة في عملية القسمة</div>
+    <svg class="ld-art" viewBox="0 0 720 360" role="img" aria-labelledby="ld-svg-title ld-svg-desc">
+      <title id="ld-svg-title">بيت القسمة للعملية ${a} ÷ ${b}</title>
+      <desc id="ld-svg-desc">المقسوم عليه ${b} على اليسار، والمقسوم ${a} داخل البيت، والناتج ${q} في الأعلى، نطرح ${used} ثم يتبقى ${r}.</desc>
+
+      <!-- Callout connectors sit behind the numbers. -->
+      <path class="callout-line draw-in" d="M176 83 C225 75 270 72 343 76" stroke="#23865b"/>
+      <path class="callout-line draw-in" d="M174 176 C203 176 211 177 235 180" stroke="#8058ad"/>
+      <path class="callout-line draw-in" d="M545 170 C512 170 482 176 430 181" stroke="#347eb4"/>
+      <path class="callout-line draw-in" d="M174 278 C235 278 270 246 335 235" stroke="#758579"/>
+      <path class="callout-line draw-in" d="M545 286 C500 286 468 296 423 309" stroke="#d18a22"/>
+
+      <!-- The mathematical structure: quotient over the bracket; divisor outside; dividend inside. -->
+      <path class="math-bracket draw-in" d="M286 232 V125 Q286 105 307 105 H467"/>
+      <text class="num-q${aCls} ${d(2)}" x="390" y="86" text-anchor="middle" font-size="${qSize}">${q}</text>
+      <text class="num-dvs${aCls} ${d(1)}" x="236" y="194" text-anchor="middle" font-size="${bSize}">${b}</text>
+      <text class="num-div${aCls} ${d(0)}" x="390" y="194" text-anchor="middle" font-size="${aSize}">${a}</text>
+      <text class="num-used${aCls} ${d(3)}" x="390" y="252" text-anchor="middle" font-size="${usedSize}">${used}</text>
+      <text x="320" y="250" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="30" font-weight="700" fill="#6b7b70">−</text>
+      <path class="minus-line draw-in" d="M342 266 H438"/>
+      <text class="num-rem${aCls} ${d(4)}" x="390" y="326" text-anchor="middle" font-size="${remSize}">${r}</text>
+
+      <!-- Clear Arabic role labels and their color-matched pointers. -->
+      <g class="animate-in ${d(2)}">
+        <rect class="callout-box" x="18" y="48" width="158" height="66" rx="16" fill="#e4f5ec" stroke="#9fd4b5"/>
+        <text class="callout-text" x="97" y="73" fill="#19764d">الناتج</text>
+        <text class="callout-text" x="97" y="94" fill="#19764d" font-size="12">${q}</text>
+        <circle class="target-dot" cx="343" cy="76" r="5" fill="#23865b"/>
+      </g>
+      <g class="animate-in ${d(1)}">
+        <rect class="callout-box" x="18" y="143" width="158" height="66" rx="16" fill="#f1ebfb" stroke="#d3c2ee"/>
+        <text class="callout-text" x="97" y="168" fill="#68429b">المقسوم عليه</text>
+        <text class="callout-text" x="97" y="190" fill="#68429b" font-size="12">${b}</text>
+        <circle class="target-dot" cx="235" cy="180" r="5" fill="#8058ad"/>
+      </g>
+      <g class="animate-in ${d(0)}">
+        <rect class="callout-box" x="545" y="137" width="157" height="66" rx="16" fill="#e6f2fc" stroke="#b8d8f1"/>
+        <text class="callout-text" x="623" y="162" fill="#216ca8">المقسوم</text>
+        <text class="callout-text" x="623" y="184" fill="#216ca8" font-size="12">${a}</text>
+        <circle class="target-dot" cx="430" cy="181" r="5" fill="#347eb4"/>
+      </g>
+      <g class="animate-in ${d(3)}">
+        <rect class="callout-box" x="18" y="245" width="158" height="66" rx="16" fill="#edf1eb" stroke="#cdd8cc"/>
+        <text class="callout-text" x="97" y="269" fill="#486151">حاصل الضرب</text>
+        <text class="callout-text" x="97" y="291" fill="#486151" font-size="12">${used}</text>
+        <circle class="target-dot" cx="335" cy="235" r="5" fill="#758579"/>
+      </g>
+      <g class="animate-in ${d(4)}">
+        <rect class="callout-box" x="545" y="253" width="157" height="66" rx="16" fill="#fff3db" stroke="#f0d49a"/>
+        <text class="callout-text" x="623" y="278" fill="#a4660e">الباقي</text>
+        <text class="callout-text" x="623" y="300" fill="#a4660e" font-size="12">${r}</text>
+        <circle class="target-dot" cx="423" cy="309" r="5" fill="#d18a22"/>
+      </g>
+    </svg>
     <div class="ld-roles">
-      <span class="ld-role lp-div">فوق/داخل: ${a}</span>
-      <span class="ld-role lp-dvs">يسار: ${b}</span>
-      <span class="ld-role lp-quo">فوق: ${q}</span>
-      <span class="ld-role lp-rem">أسفل: ${r}</span>
+      <span class="ld-role lp-quo">الناتج <b>${q}</b></span>
+      <span class="ld-role lp-dvs">المقسوم عليه <b>${b}</b></span>
+      <span class="ld-role lp-div">المقسوم <b>${a}</b></span>
+      <span class="ld-role lp-used">حاصل الضرب <b>${used}</b></span>
+      <span class="ld-role lp-rem">الباقي <b>${r}</b></span>
     </div>
+    <div class="ld-proof"><b>${b} × ${q} = ${used}</b><span>ثم نطرح</span><b>${a} − ${used} = ${r}</b></div>
   </div>`;
 }
 
@@ -2324,7 +2395,7 @@ function renderLab() {
   } else if (labView === "line") {
     vis.innerHTML = buildNumberLineSVG(a, b, false);
   } else {
-    vis.innerHTML = `<div style="max-width:300px;margin:auto">${buildLongDivisionHTML(a, b, false)}</div>`;
+    vis.innerHTML = `<div style="max-width:690px;margin:auto">${buildLongDivisionHTML(a, b, false)}</div>`;
   }
 }
 
