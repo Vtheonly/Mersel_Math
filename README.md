@@ -1,32 +1,58 @@
-# مِفتاح القسمة — Mersel Math
+# Mersel Math
 
-تطبيق تعليمي عربي، مصمم للهاتف أولاً، يشرح القسمة من خلال المعنى والتجربة بدلاً من حفظ الناتج.
+**Mersel Math** is a mobile-first Arabic mathematics learning platform. It is designed to grow across dozens of topics without turning every lesson into a separate application.
 
-## ما الذي يعلّمه؟
-- معنى القسمة: كم مجموعة من عدد معيّن توجد داخل عدد آخر؟
-- تكوين المجموعات بصرياً.
-- الطرح المتكرر.
-- استخدام جدول الضرب والمضاعفات لإيجاد الناتج.
-- التقدير: اختيار أكبر مضاعف لا يتجاوز العدد المقسوم.
-- الباقي ولماذا يجب أن يكون أصغر من المقسوم عليه.
-- القسمة المطوّلة خطوة بخطوة.
+## Product structure
 
-## التشغيل
+```text
+Mersel Math
+└── Subject
+    └── Learning module
+        └── Lessons
+            ├── Explanations
+            ├── Visual demonstrations
+            └── Practice exercises
+```
+
+- **Platform:** Mersel Math — shared brand, subject library, navigation, and learning experience.
+- **Subject:** a broad area such as mathematics.
+- **Module:** a focused, independently navigable learning unit.
+- **Lesson:** an individual concept taught inside a module.
+
+## Current content
+
+### Mathematics → Arithmetic → مِفتاح القسمة
+
+The first learning module teaches division through:
+- Meaning of division and equal grouping.
+- Visual grouping and repeated subtraction.
+- Multiplication tables and multiples.
+- Estimating with the greatest multiple that does not exceed the dividend.
+- Remainders and the division identity.
+- Long division, step by step.
+- Interactive practice and a division explorer.
+
+The platform landing page is separate from the division module. Future topics such as multiplication, fractions, algebra, and geometry can be added as independent modules without changing the platform identity.
+
+## Development
+
 ```bash
 npm install
 npm run dev
 ```
 
-## البناء
+## Build
+
 ```bash
 npm run build
 npm run preview
 ```
 
-## النشر على Vercel
-المشروع تطبيق Vite ثابت؛ إعدادات Vercel الافتراضية:
+## Vercel
+
+This is a static Vite application:
 - Build command: `npm run build`
 - Output directory: `dist`
 - Install command: `npm install`
 
-التطبيق يدعم RTL والعربية، ويحتوي على manifest وservice worker لتثبيته كتطبيق ويب تقدمي (PWA).
+The app supports Arabic RTL, responsive mobile layouts, and PWA installation with a service worker.
