@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mathematical Artifact Reference · Mersel Math</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/artifact/long-division.css">
+<script src="/artifact/long-division.js" defer></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#21372d;font-family:"IBM Plex Sans Arabic",sans-serif}
+main{max-width:1000px;margin:auto;padding:28px 18px 70px}
+h1{font-size:28px;margin:0 0 7px}.intro{color:#68786d;font-size:13px;line-height:1.8;margin:0 0 22px}
+.example{margin:22px 0 30px}.example h2{font-size:15px;margin:0 0 8px}.example p{font-size:12px;color:#718078;margin:0 0 10px}
+</style>
+</head>
+<body><main>
+<h1>مرجع القطع الحسابية · Mathematical Artifacts</h1>
+<p class="intro">مكوّن القسمة المطوّلة القابل لإعادة الاستخدام. الأعداد والعمليات مصطفّة حسب القيمة المكانية، ويمكن تمرير العمليات الطويلة أفقياً بدلاً من ضغطها أو كسر ترتيبها.</p>
+<section class="example"><h2>مثال 1 · 578 ÷ 5</h2><p>قسمة صحيحة مع باقٍ.</p><division-artifact dividend="578" divisor="5" show-multiples></division-artifact></section>
+<section class="example"><h2>مثال 2 · 19879 ÷ 18</h2><p>عدد أكبر مع صفر في أحد أرقام الحاصل.</p><division-artifact dividend="19879" divisor="18" show-multiples></division-artifact></section>
+<section class="example"><h2>مثال 3 · 29 ÷ 7</h2><p>نكمل القسمة إلى ثلاث منازل عشرية.</p><division-artifact dividend="29" divisor="7" precision="3" show-multiples></division-artifact></section>
+<section class="example"><h2>مثال 4 · التقريب إلى ثلاث منازل</h2><p>نقارن الناتج قبل التقريب وبعده.</p><division-artifact dividend="29" divisor="7" precision="3" rounding="nearest"></division-artifact></section>
+</main></body></html>
