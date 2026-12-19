@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react'
+import * as React from 'react'
+import { useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BookOpen, Calculator, ChevronLeft, Compass, GraduationCap, Lightbulb, RotateCcw, Sparkles, Target } from 'lucide-react'
 import './styles.css'
