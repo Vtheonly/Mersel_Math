@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 
-const require = createRequire(import.meta.url);
-const DivisionMath = require("../../public/artifact/long-division/assets/division-math.js");
+// Exercise the same classic script and global export used by the PWA.
+const context = {};
+const script = new URL("../../public/artifact/long-division/assets/division-math.js", import.meta.url);
+runInNewContext(readFileSync(script, "utf8"), context);
+const DivisionMath = context.MerselDivisionMath;
 
 // 1. Standard integer division with remainder
 {
@@ -11,6 +15,9 @@ const DivisionMath = require("../../public/artifact/long-division/assets/divisio
   assert.equal(res.integerRemainder, 3n);
   assert.equal(res.intSteps.length, 3);
   assert.equal(res.intSteps[2].currentNum, 28n);
+  assert.equal(res.intSteps[2].start, 1);
+  assert.equal(res.intSteps[2].productText, "25");
+  assert.equal(res.intSteps[2].remainderText, "3");
 }
 
 // 2. Large dividend with 0 in quotient
@@ -44,3 +51,4 @@ const DivisionMath = require("../../public/artifact/long-division/assets/divisio
 }
 
 console.log("All long-division math tests passed.");
+

@@ -17,7 +17,8 @@ division-artifact .ma-stage-viewport {
 
 .da-operation {
   /* Share a baseline and reserve the full quotient even before it appears. */
-  --cell: clamp(13px, min(9cqi, (100cqi - 90px) / (var(--digits) + 1)), 29px);
+  --reserve: clamp(90px, calc(var(--answer) * 8px + 17px), 124px);
+  --cell: clamp(13px, min(9cqi, (100cqi - var(--reserve)) / (var(--digits) + 1)), 29px);
   --left: calc((var(--digits) + 1) * var(--cell) + 5px);
   --right: max(72px, calc(100cqi - var(--left) - 10px));
   --size: min(26px, calc(var(--cell) * .88));
@@ -372,4 +373,9 @@ division-artifact .ma-stage-viewport {
 @keyframes daRule { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) {
   division-artifact * { animation: none !important; transition: none !important; }
+}
+
+@media (max-width: 380px) {
+  division-artifact .ma-card { padding-inline: 8px; }
+  .ref-playground.mm-card { padding-inline: 9px; }
 }
