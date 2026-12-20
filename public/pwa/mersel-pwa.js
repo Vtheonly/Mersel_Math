@@ -139,82 +139,20 @@
     },
   };
 
-  /* -------------------- Apple Touch Icon Synthesis -------------------- */
-  function ensureAppleTouchIcon() {
-    if (document.querySelector('link[rel="apple-touch-icon"]')) return;
-    try {
-      const size = 192;
-      const c = document.createElement("canvas");
-      c.width = c.height = size;
-      const ctx = c.getContext("2d");
-      if (!ctx) return;
-
-      const grad = ctx.createLinearGradient(0, 0, size, size);
-      grad.addColorStop(0, "#2a9166");
-      grad.addColorStop(1, "#174936");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, size, size);
-
-      const drawBox = (x, y, fill) => {
-        ctx.fillStyle = fill;
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(x, y, 54, 54, 15);
-        else ctx.rect(x, y, 54, 54);
-        ctx.fill();
-      };
-      drawBox(36, 36, "#f4b93b");
-      drawBox(102, 36, "rgba(255,255,255,0.96)");
-      drawBox(36, 102, "rgba(255,255,255,0.96)");
-      drawBox(102, 102, "#a8e8cb");
-
-      ctx.strokeStyle = "#3f2704";
-      ctx.lineWidth = 8;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(63, 50);
-      ctx.lineTo(63, 76);
-      ctx.moveTo(50, 63);
-      ctx.lineTo(76, 63);
-      ctx.stroke();
-
-      ctx.strokeStyle = "#d9583b";
-      ctx.lineWidth = 6;
-      ctx.lineJoin = "round";
-      ctx.beginPath();
-      ctx.moveTo(63, 114);
-      ctx.lineTo(48, 141);
-      ctx.lineTo(78, 141);
-      ctx.closePath();
-      ctx.stroke();
-
-      ctx.fillStyle = "#174936";
-      ctx.beginPath();
-      ctx.arc(129, 117, 5, 0, Math.PI * 2);
-      ctx.arc(129, 141, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(114, 126, 30, 6);
-
-      ctx.strokeStyle = "#1f5a45";
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(116, 71);
-      ctx.bezierCurveTo(123, 54, 130, 54, 136, 69);
-      ctx.bezierCurveTo(141, 78, 144, 67, 145, 55);
-      ctx.stroke();
-
-      const link = document.createElement("link");
-      link.rel = "apple-touch-icon";
-      link.href = c.toDataURL("image/png");
-      document.head.appendChild(link);
-    } catch {}
-  }
-
   /* -------------------- Shared Service Worker & Install UX -------------------- */
   let deferredInstall = null;
+  const display = matchMedia("(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)");
+  const key = "mersel_math_installed";
+  let installed = safeReadJSON(key, false);
+  function saveInstalled(value) {
+    installed = value;
+    safeWriteJSON(key, value);
+    syncInstallButtons();
+  }
 
   function isStandalone() {
     return (
-      window.matchMedia?.("(display-mode: standalone)").matches ||
+      display.matches ||
       window.navigator.standalone === true
     );
   }
@@ -233,21 +171,23 @@
     let modal = document.getElementById("installModal");
     if (modal) return modal;
 
-    modal = document.createElement("div");
+    modal = document.createElement("dialog");
     modal.id = "installModal";
-    modal.className = "mm-modal-backdrop";
+    modal.className = "mm-install-dialog";
     modal.setAttribute("role", "dialog");
     modal.setAttribute("aria-modal", "true");
     modal.setAttribute("aria-labelledby", "mmInstallTitle");
     modal.innerHTML = `
       <div class="mm-modal-sheet" dir="rtl">
         <div class="mm-modal-handle" aria-hidden="true"></div>
-        <div class="mm-modal-icon" aria-hidden="true">📲</div>
+        <div class="mm-modal-icon" aria-hidden="true"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Download></use></svg></div>
         <h3 id="mmInstallTitle">ثبّت Mersel Math كتطبيق</h3>
         <p>افتح المنصّة مباشرة من الشاشة الرئيسية بملء الشاشة، وتعلّم حتى بدون اتصال بالإنترنت.</p>
         <div class="mm-modal-steps">
-          <div><strong>على iPhone / iPad (Safari):</strong> اضغط زر المشاركة <strong>⬆</strong> ثم اختر <strong>«إضافة إلى الشاشة الرئيسية»</strong>.</div>
-          <div><strong>على Android (Chrome):</strong> افتح القائمة <strong>⋮</strong> ثم اضغط <strong>«تثبيت التطبيق»</strong>.</div>
+          <div><strong>فتحت الرابط في ماسنجر أو داخل تطبيق آخر؟</strong> افتح قائمة الخيارات واختر «فتح في المتصفح» أو انسخ الرابط وافتحه في Chrome أو Safari، ثم اضغط «تثبيت» من جديد.</div>
+          <div><strong>أندرويد:</strong> من قائمة Chrome اختر «إضافة إلى الشاشة الرئيسية» ثم «تثبيت التطبيق» إن ظهر الخيار.</div>
+          <div><strong>آيفون وآيباد:</strong> في Safari اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية» ثم «إضافة».</div>
+          <div><strong>الحاسوب:</strong> ابحث عن زر التثبيت في شريط العنوان في Chrome أو Edge. إن لم يظهر، تأكّد من أنّ التطبيق غير مثبّت وجرّب متصفّحًا يدعم التثبيت.</div>
         </div>
         <button type="button" class="mm-btn mm-btn-primary" id="closeInstallModal" style="width:100%">حسناً، فهمت</button>
       </div>`;
@@ -255,37 +195,31 @@
     return modal;
   }
 
-  function openInstallPrompt() {
-    if (deferredInstall) {
-      deferredInstall.prompt();
-      deferredInstall.userChoice
-        .catch(() => {})
-        .finally(() => {
-          deferredInstall = null;
-          syncInstallButtons();
-        });
-      return;
+  async function openInstallPrompt() {
+    if (installed || isStandalone()) return;
+    const prompt = deferredInstall;
+    if (prompt) {
+      deferredInstall = null;
+      try {
+        await prompt.prompt();
+        await prompt.userChoice;
+        return;
+      } catch { /* Offer manual steps if the browser cannot present it. */ }
     }
     const modal = ensureInstallModal();
-    modal.classList.add("open");
+    if (!installed && !modal.open) modal.showModal();
   }
 
   function closeInstallModal() {
-    const modal = document.getElementById("installModal");
-    if (modal) modal.classList.remove("open");
+    document.getElementById("installModal")?.close();
   }
 
   function syncInstallButtons() {
-    const installed = isStandalone();
-    document
-      .querySelectorAll("[data-mm-install], #installBtn")
-      .forEach((btn) => {
-        if (installed) {
-          btn.setAttribute("hidden", "");
-        } else {
-          btn.removeAttribute("hidden");
-        }
-      });
+    const hidden = installed || isStandalone();
+    document.querySelectorAll("[data-mm-install], #installBtn")
+      .forEach(btn => { btn.hidden = hidden; });
+    if (hidden) closeInstallModal();
+    window.dispatchEvent(new Event("mersel:installchange"));
   }
 
   function syncOfflineBadges() {
@@ -298,7 +232,19 @@
   }
 
   function init() {
-    ensureAppleTouchIcon();
+    if (isStandalone()) saveInstalled(true);
+    display.addEventListener?.("change", syncInstallButtons);
+    window.addEventListener("pageshow", () => {
+      installed = safeReadJSON(key, installed);
+      syncInstallButtons();
+    });
+    window.addEventListener("storage", e => {
+      if (e.key === key) saveFromStorage();
+    });
+    function saveFromStorage() {
+      installed = safeReadJSON(key, false);
+      syncInstallButtons();
+    }
     registerSW();
     syncOfflineBadges();
     syncInstallButtons();
@@ -306,11 +252,11 @@
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredInstall = e;
-      syncInstallButtons();
+      saveInstalled(false);
     });
     window.addEventListener("appinstalled", () => {
       deferredInstall = null;
-      syncInstallButtons();
+      saveInstalled(true);
     });
     window.addEventListener("online", syncOfflineBadges);
     window.addEventListener("offline", syncOfflineBadges);
@@ -323,7 +269,7 @@
       }
       if (
         e.target.closest("#closeInstallModal, [data-mm-close-modal]") ||
-        e.target.classList?.contains("mm-modal-backdrop")
+        e.target.id === "installModal"
       ) {
         closeInstallModal();
       }
@@ -338,6 +284,7 @@
     openInstallPrompt,
     closeInstallModal,
     isStandalone,
+    isInstalled: () => installed || isStandalone(),
     canPrompt: () => Boolean(deferredInstall),
   };
 

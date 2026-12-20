@@ -383,13 +383,13 @@ division-artifact .ma-stage-viewport { border-radius: 12px; }
   grid-row: 1;
   z-index: 0;
   align-self: stretch;
-  margin: 1px -2px;
+  margin: 1px 0;
   border-radius: 10px;
   pointer-events: none;
 }
 .da-group-hl.is-preview {
   background: rgba(33, 108, 168, 0.14);
-  border: 2px dashed var(--mm-div, #216ca8);
+  border: 2px solid var(--mm-div, #216ca8);
 }
 .da-group-hl.is-active {
   background: rgba(244, 185, 59, 0.28);

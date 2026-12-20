@@ -75,7 +75,7 @@
         lastPlaced = placed;
         const groups = Math.floor(placed/b);
         const left = total - placed;
-        const done = left < b;
+        const done = left < b && placed % b === 0;
         counter.textContent = placed;
         remaining.textContent = left;
         completed.textContent = groups;
@@ -88,7 +88,7 @@
         card.querySelector("[data-reason]").textContent = done
           ? left ? `الباقي ${left} أصغر من ${b}، فلا نعدّ الصفّ الأصفر. نحتاج إلى ${b-left} طوبات لإكماله.`
                  : "استعملنا كل الطوب. عدد الصفوف الكاملة هو حاصل القسمة، والباقي صفر."
-          : `صفوف كاملة: ${groups} · كلما جمعنا ${b} طوبة أضفنا صفًّا واحدًا.`;
+          : `نبحث عن عدد المجموعات من ${b} طوبة. اكتمل ${groups} من الصفوف، وبقي ${left} من الطوب.`;
       }
       for (let r=0;r<Math.max(1,rows+(extra?1:0));r++) {
         for(let k=0;k<b;k++) {
@@ -169,6 +169,10 @@
     let scene, paintLimit = 0;
     function navigatePaint(action, index) {
       if (state.mode !== "paint") return false;
+      if (action === "next" && state.litersUsed === paintLimit && state.onPaintComplete) {
+        state.onPaintComplete();
+        return true;
+      }
       if (action === "next") state.litersUsed = state.litersUsed === paintLimit ? 0 : state.litersUsed+1;
       if (action === "prev") state.litersUsed = Math.max(0,state.litersUsed-1);
       if (action === "step") state.litersUsed = Math.max(0,Math.min(index,paintLimit));
@@ -218,11 +222,11 @@
           ? fraction ? `للجزء الأخير من الجدار نحتاج إلى ${fraction} من أصل ${cov} أجزاء من اللتر. نشتري ${bucketsNeeded} من عبوات اللتر الواحد.`
                      : `كوّنّا ${bucketsNeeded} مجموعات متساوية، في كل منها ${cov} م². كمية الطلاء باللتر هي ${bucketsNeeded}.`
           : `اطلِ ${Math.min(remArea,cov)} م² في الخطوة التالية. ${remArea<cov?"سنستعمل جزءًا من اللتر فقط.":"كل مجموعة تحمل الرقم نفسه تمثّل لترًا واحدًا."}`;
-        const nextLabel = done ? "↻ أعد الطلاء" : remArea<cov ? "التالي · أكمل الطلاء" : "التالي · استعمل لترًا";
+        const nextLabel = done && state.onPaintComplete ? "التالي · توزيع التفاح" : done ? "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#RotateCw></use></svg> أعد الطلاء" : remArea<cov ? "التالي · أكمل الطلاء" : "التالي · استعمل لترًا";
         state.onPaint?.({question,reason,nextLabel,current:state.litersUsed,limit:paintLimit,done});
         let paintedCursor = 0;
         const sqs = Array.from({ length: grossArea }, (_, i) => {
-          if (winIdxSet.has(i)) return `<span class="mw-sq window" title="نافذة">🪟</span>`;
+          if (winIdxSet.has(i)) return `<span class="mw-sq window" title="نافذة"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#PanelsTopLeft></use></svg></span>`;
           const isPainted = paintedCursor < paintedNow;
           const second = paintedCursor + netSingle < paintedNow;
           const index = paintedCursor + (second ? netSingle : 0);
@@ -237,8 +241,8 @@
           <div class="mw-card" dir="rtl">
             <div class="mw-toolbar">
               <div class="mw-tabs">
-                ${state.allowModeSwitch ? `<button type="button" class="mw-tab" data-mw-mode="build">🧱 بناء الجدار</button>` : ""}
-                <button type="button" class="mw-tab active" data-mw-mode="paint">🎨 طلاء الجدار (المساحة)</button>
+                ${state.allowModeSwitch ? `<button type="button" class="mw-tab" data-mw-mode="build"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#BrickWall></use></svg> بناء الجدار</button>` : ""}
+                <button type="button" class="mw-tab active" data-mw-mode="paint"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#PaintRoller></use></svg> طلاء الجدار (المساحة)</button>
               </div>
               <span class="mm-badge">${w} × ${h} = ${grossArea} م²</span>
             </div>
@@ -261,6 +265,7 @@
               </div>
             </div>
 
+            ${done && fraction ? '<a class="mm-btn mm-btn-soft-blue" href="/lessons/fractions/#parts">كيف نمثّل جزءًا من اللتر بكسر؟</a>' : ""}
             <small style="text-align:center">كل مربع يمثّل 1 م². الرقم داخل المربع يبيّن أيّ لتر استعملنا.${coats===2?" اللون البنفسجي أو الأزرق الداكن للطبقة الثانية.":""}</small>
             <div class="mw-stats">
               <div class="mw-stat"><small>المساحة المطلوب طلاؤها</small><b>${totalArea} م²</b></div>
@@ -304,7 +309,7 @@
           <div class="mw-toolbar">
             <div class="mw-tabs">
               ${Object.entries(VIEW_PRESETS).map(([key,v])=>`<button type="button" class="mw-tab ${state.view===key?'active':''}" data-mw-view="${key}">${v.label}</button>`).join("")}
-              <button type="button" class="mw-tab" data-mw-mode="paint">🎨 طلاء الجدار</button>
+              <button type="button" class="mw-tab" data-mw-mode="paint"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#PaintRoller></use></svg> طلاء الجدار</button>
             </div>
           </div>
           <div class="mw-math">
@@ -320,7 +325,7 @@
           <div class="mw-tabs" style="justify-content:center">
             <button class="mm-btn mm-btn-primary" data-wall-next>${shownRows===fullRows?"تابع الشرح ←":"ابنِ صفًّا من "+b+" طوبة"}</button>
             ${shownRows < fullRows-1 ? '<button class="mm-btn mm-btn-soft-blue" data-wall-finish>أكمل كل الصفوف</button>' : ""}
-            ${shownRows?'<button class="mm-btn mm-btn-secondary" data-wall-replay>↻ أعد الحركة</button>':""}
+            ${shownRows?'<button class="mm-btn mm-btn-secondary" data-wall-replay><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#RotateCw></use></svg> أعد الحركة</button>':""}
           </div>
           <div class="mw-sliders">
             <label class="mw-slider-field">تدوير الجدار: <span data-angle class="mm-num">${Math.round(state.rotY)}°</span>
@@ -429,7 +434,7 @@
     const state = {
       total,
       baskets,
-      counts: Array(baskets).fill(0),
+      counts: Array(baskets).fill(initialOpts.rounds ?? 0),
       feedback: null, // { kind: 'ok'|'warn'|'err', msg, overIdx, underIdx }
     };
 
@@ -486,7 +491,7 @@
                   : "";
           const dots = Array.from(
             { length: Math.min(cnt, 20) },
-            () => `<span aria-hidden="true">🍎</span>`,
+            () => `<span aria-hidden="true"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Apple></use></svg></span>`,
           ).join("");
           return `
             <div class="mw-obasket ${cls}" data-ob-add="${idx}" role="button" tabindex="0" aria-label="أضف تفاحة للسلة ${idx + 1} (الحالي ${cnt})">
@@ -500,7 +505,7 @@
       container.innerHTML = `
         <div class="mw-card" dir="rtl">
           <div class="mw-toolbar">
-            <span class="mm-badge">🌳 البستان: التوزيع بالتساوي (${state.total} ÷ ${state.baskets})</span>
+            <span class="mm-badge"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#TreeDeciduous></use></svg> البستان: التوزيع بالتساوي (${state.total} ÷ ${state.baskets})</span>
             <span class="mm-badge mm-badge-warm">المتبقي بالصندوق: <b class="mm-num">${rem}</b></span>
           </div>
 
@@ -511,7 +516,7 @@
           <div class="mw-toolbar" style="justify-content:center">
             <button type="button" class="mm-btn mm-btn-soft-blue mm-btn-sm" data-ob-round ${rem < state.baskets ? "disabled" : ""}>+1 لكل سلة (جولة متساوية)</button>
             <button type="button" class="mm-btn mm-btn-primary mm-btn-sm" data-ob-check>تحقّق من التوزيع</button>
-            <button type="button" class="mm-btn mm-btn-secondary mm-btn-sm" data-ob-reset>↺ تفريغ السلال</button>
+            <button type="button" class="mm-btn mm-btn-secondary mm-btn-sm" data-ob-reset><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#RotateCcw></use></svg> تفريغ السلال</button>
           </div>
 
           ${fb ? `<div class="mw-orchard-fb ${fb.kind}" role="status">${fb.msg}</div>` : ""}
@@ -569,6 +574,19 @@
         state.feedback = null;
         render();
       }
+    }
+
+    if (initialOpts.rounds !== undefined) {
+      render();
+      container.querySelectorAll("button, p").forEach(el=>el.remove());
+      container.querySelectorAll("[data-ob-add]").forEach(el=>{
+        el.removeAttribute("tabindex");
+        el.setAttribute("role","img");
+        el.setAttribute("aria-label","عدد التفاحات في السلة: "+initialOpts.rounds);
+        el.style.cursor="default";
+      });
+      if (initialOpts.rounds) fly(state.counts.map((_,i)=>i));
+      return {destroy() { container.getAnimations({subtree:true}).forEach(a=>a.cancel()); }};
     }
 
     container.addEventListener("click", onClick);

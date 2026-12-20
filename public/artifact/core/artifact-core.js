@@ -1,23 +1,20 @@
 (() => {
   "use strict";
 
+  const icon = (name,size) => `<svg width="${size}" height="${size}" aria-hidden="true"><use href="/assets/lucide.svg#${name}"></use></svg>`;
   const MerselSymbols = {
-    divisionMark(size = 20) {
-      return `<svg class="mm-div-svg" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="6.2" r="2.1" fill="#f4b93b"/>
-        <rect x="4" y="10.6" width="16" height="2.8" rx="1.4" fill="currentColor"/>
-        <circle cx="12" cy="17.8" r="2.1" fill="#f4b93b"/>
-      </svg>`;
-    },
-    longDivisionHouse(size = 22) {
-      return `<svg class="mm-bracket-svg" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M9 5V17.5C9 18.9 7.8 20 6.5 20M9 5H20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="15" cy="11.5" r="1.4" fill="#f4b93b"/>
-        <rect x="11.5" y="14.5" width="7" height="1.9" rx="0.95" fill="currentColor"/>
-        <circle cx="15" cy="18.3" r="1.4" fill="#f4b93b"/>
-      </svg>`;
-    },
+    divisionMark: (size=20) => icon("Divide",size),
+    longDivisionHouse: (size=22) => icon("Calculator",size),
   };
+
+  // All lesson renderers use zero-based steps. A sequence can continue into another lesson.
+  function moveStep(current, count, action, index) {
+    if (action === "next") return (current + 1) % count;
+    if (action === "prev") return Math.max(0,current - 1);
+    if (action === "step") return Math.max(0,Math.min(count - 1,Number(index) || 0));
+    return current;
+  }
+  window.MerselSteps = {moveStep};
 
   const RESET_STEP_ATTRS = new Set([
     "dividend",
@@ -50,13 +47,13 @@
           const action = actionBtn.dataset.maAction;
           if (action === "next") {
             this.activeStep =
-              this.activeStep >= this._stepCount - 1 ? 0 : this.activeStep + 1;
+              moveStep(this.activeStep,this._stepCount,"next");
             this.showComplete = false;
             this._paused = false;
             this._openPanel = null;
             this._triggerReplay = true;
           } else if (action === "prev") {
-            this.activeStep = Math.max(0, this.activeStep - 1);
+            this.activeStep = moveStep(this.activeStep,this._stepCount,"prev");
             this.showComplete = false;
             this._paused = false;
             this._openPanel = null;
@@ -74,7 +71,7 @@
             this._paused = !this._paused;
             const card = this.querySelector(".ma-card");
             if (card) card.classList.toggle("is-paused", this._paused);
-            actionBtn.textContent = this._paused ? "▶ متابعة" : "⏸ إيقاف مؤقت";
+            actionBtn.innerHTML = this._paused ? "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Play></use></svg> متابعة" : "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Pause></use></svg> إيقاف مؤقت";
             actionBtn.setAttribute("aria-pressed", String(this._paused));
             return;
           } else if (action === "toggle-why") {
@@ -92,10 +89,7 @@
 
         const dotBtn = e.target.closest("[data-ma-step]");
         if (dotBtn) {
-          this.activeStep = Math.max(
-            0,
-            Math.min(this._stepCount - 1, Number(dotBtn.dataset.maStep) || 0),
-          );
+          this.activeStep = moveStep(this.activeStep,this._stepCount,"step",dotBtn.dataset.maStep);
           this.showComplete = false;
           this._paused = false;
           this._openPanel = null;
@@ -127,14 +121,14 @@
         if (e.key === "ArrowLeft") {
           e.preventDefault();
           this.activeStep =
-            this.activeStep >= this._stepCount - 1 ? 0 : this.activeStep + 1;
+            moveStep(this.activeStep,this._stepCount,"next");
           this._paused = false;
           this._openPanel = null;
           this._triggerReplay = true;
           this.render();
         } else if (e.key === "ArrowRight") {
           e.preventDefault();
-          this.activeStep = Math.max(0, this.activeStep - 1);
+          this.activeStep = moveStep(this.activeStep,this._stepCount,"prev");
           this._paused = false;
           this._openPanel = null;
           this._triggerReplay = true;
@@ -241,12 +235,12 @@
       const extraPanelHTML =
         this._openPanel === "why" && (step.whyText || step.hintText)
           ? `<div class="ma-callout-panel" role="region" aria-label="لماذا وتلميح">
-               <strong>💡 لماذا نقوم بهذه الخطوة؟</strong>
+               <strong><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Lightbulb></use></svg> لماذا نقوم بهذه الخطوة؟</strong>
                ${step.whyText || ""}${step.hintText ? `<br><small>تلميح: ${step.hintText}</small>` : ""}
              </div>`
           : this._openPanel === "whatif" && step.whatIfText
             ? `<div class="ma-callout-panel whatif" role="region" aria-label="ماذا يحدث لو">
-                 <strong>🔬 ماذا يحدث لو غيّرنا المعطيات؟</strong>
+                 <strong><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Microscope></use></svg> ماذا يحدث لو غيّرنا المعطيات؟</strong>
                  ${step.whatIfText}
                </div>`
             : "";
@@ -279,7 +273,7 @@
           <div class="ma-progress-bar"><span style="width:${percent}%"></span></div>
 
           <div class="ma-look-banner">
-            <span class="ma-look-pill">👀 انظر هنا</span>
+            <span class="ma-look-pill"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Eye></use></svg> انظر هنا</span>
             <span class="ma-look-text">${step.lookText || ""}</span>
             ${step.focusValue ? `<span class="ma-look-focus">${step.focusValue}</span>` : ""}
           </div>
@@ -308,15 +302,15 @@
           <div class="ma-guide-tools">
             ${
               step.whyText || step.hintText
-                ? `<button type="button" class="ma-mini-btn${this._openPanel === "why" ? " active" : ""}" data-ma-action="toggle-why">💡 لماذا؟ / تلميح</button>`
+                ? `<button type="button" class="ma-mini-btn${this._openPanel === "why" ? " active" : ""}" data-ma-action="toggle-why"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Lightbulb></use></svg> لماذا؟ / تلميح</button>`
                 : ""
             }
             ${
               step.whatIfText
-                ? `<button type="button" class="ma-mini-btn${this._openPanel === "whatif" ? " active" : ""}" data-ma-action="toggle-whatif">🔬 ماذا يحدث لو؟</button>`
+                ? `<button type="button" class="ma-mini-btn${this._openPanel === "whatif" ? " active" : ""}" data-ma-action="toggle-whatif"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Microscope></use></svg> ماذا يحدث لو؟</button>`
                 : ""
             }
-            <button type="button" class="ma-mini-btn" data-ma-action="toggle-pause" aria-pressed="${this._paused}">${this._paused ? "▶ متابعة" : "⏸ إيقاف مؤقت"}</button>
+            <button type="button" class="ma-mini-btn" data-ma-action="toggle-pause" aria-pressed="${this._paused}">${this._paused ? "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Play></use></svg> متابعة" : "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Pause></use></svg> إيقاف مؤقت"}</button>
             <label class="ma-speed-wrap">
               <span>سرعة الحركة</span>
               <select data-ma-speed aria-label="سرعة الحركة">
@@ -334,13 +328,13 @@
 
           <div class="ma-controls">
             <button type="button" class="mm-btn mm-btn-secondary mm-btn-sm" data-ma-action="prev" ${this.activeStep === 0 ? "disabled" : ""}>→ السابق</button>
-            <button type="button" class="mm-btn mm-btn-soft-blue mm-btn-sm" data-ma-action="replay" title="أعد هذه الخطوة">↻ أعد هذه الخطوة</button>
+            <button type="button" class="mm-btn mm-btn-soft-blue mm-btn-sm" data-ma-action="replay" title="أعد هذه الخطوة"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#RotateCw></use></svg> أعد هذه الخطوة</button>
             ${
               this.activeStep > 0
-                ? `<button type="button" class="mm-btn mm-btn-secondary mm-btn-sm" data-ma-action="restart" title="إعادة من البداية">↺ البداية</button>`
+                ? `<button type="button" class="mm-btn mm-btn-secondary mm-btn-sm" data-ma-action="restart" title="إعادة من البداية"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#RotateCcw></use></svg> البداية</button>`
                 : ""
             }
-            <button type="button" class="mm-btn mm-btn-primary mm-btn-sm" data-ma-action="next">${isLast ? "↺ إعادة من البداية" : "التالي ←"}</button>
+            <button type="button" class="mm-btn mm-btn-primary mm-btn-sm" data-ma-action="next">${isLast ? "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#RotateCcw></use></svg> إعادة من البداية" : "التالي ←"}</button>
           </div>
         </section>`;
 
@@ -356,7 +350,7 @@
             </div>
             <div class="ma-header-right">
               ${this.renderHeaderMeta(model)}
-              ${!hideGuide ? `<button type="button" class="ma-mode-btn" data-ma-action="toggle-mode">${this.showComplete ? "🎯 خطوة بخطوة" : "📄 الحل كاملاً"}</button>` : ""}
+              ${!hideGuide ? `<button type="button" class="ma-mode-btn" data-ma-action="toggle-mode">${this.showComplete ? "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Target></use></svg> خطوة بخطوة" : "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#FileText></use></svg> الحل كاملاً"}</button>` : ""}
             </div>
           </header>
 

@@ -22,7 +22,7 @@
       const gStart = clamp(groupRange[0], 0, columns - 1);
       const gEnd = clamp(groupRange[1], gStart, columns - 1);
       const span = gEnd - gStart + 1;
-      groupBox = `<span class="da-group-hl ${groupClass}" style="grid-column:${gStart + 2}/span ${span}" aria-hidden="true"></span>`;
+      groupBox = `<span class="da-focus-band da-group-hl ${groupClass}" style="grid-column:${gStart + 2}/span ${span}" aria-hidden="true"></span>`;
     }
 
     const cells = chars
@@ -30,7 +30,8 @@
         const colPos = safeStart + idx;
         const cls =
           colPos === highlightIdx && digitClass ? ` ${digitClass}` : "";
-        return `<span class="da-digit${cls}" style="grid-column:${colPos + 2}">${ch}</span>`;
+        const focused = groupRange && colPos >= groupRange[0] && colPos <= groupRange[1];
+        return `<span class="da-digit${focused ? " is-focus" : ""}${cls}" style="grid-column:${colPos + 2}">${ch}</span>`;
       })
       .join("");
 
@@ -296,7 +297,7 @@
         return `
           <div class="da-bridge">
             <div class="da-bridge-head">
-              <span>🧩 ترجمة صورية للخطوة الأولى</span>
+              <span><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Puzzle></use></svg> ترجمة صورية للخطوة الأولى</span>
               <small>المجموعة المستهدفة: <b class="mm-num c-div">${firstSt.currentDisplay}</b> (بدلاً من النظر إلى رقم واحد معزول)</small>
             </div>
             ${renderVisualGroups(
@@ -313,7 +314,7 @@
         return `
           <div class="da-bridge">
             <div class="da-bridge-head">
-              <span>🧩 ترجمة صورية — منزلة ${st.placeLabel}</span>
+              <span><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Puzzle></use></svg> ترجمة صورية — منزلة ${st.placeLabel}</span>
               <small><b class="mm-num">${st.currentDisplay}</b> ÷ <b class="mm-num">${m.bText}</b> = <b class="mm-num c-quo">${st.quotientDigit}</b> مجموعات ${st.remainderNum > 0n ? `وباقٍ <b class="mm-num c-rem">${st.remainderDisplay}</b>` : "(تامة)"}</small>
             </div>
             ${renderVisualGroups(

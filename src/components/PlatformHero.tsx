@@ -1,4 +1,5 @@
 import {
+  Flame, Check,
   ChevronLeft,
   Download,
   ShieldCheck,
@@ -86,7 +87,7 @@ export function PlatformHero({
         aria-label="معاينة واجهة تطبيق Mersel Math"
       >
         <div className="hub-float-chip chip-top" aria-hidden="true">
-          <span className="hub-float-ico warm">🔥</span>
+          <span className="hub-float-ico warm"><Flame size={18} /></span>
           <div>
             <b className="mm-num">
               {streakDays > 0 ? `${streakDays} أيام` : "ابدأ اليوم"}
@@ -197,7 +198,7 @@ export function PlatformHero({
         </div>
 
         <div className="hub-float-chip chip-bot" aria-hidden="true">
-          <span className="hub-float-ico mint">✓</span>
+          <span className="hub-float-ico mint"><Check size={18} /></span>
           <div>
             <b>تطبيق واحد</b>
             <small>يعمل على الهاتف والحاسوب</small>

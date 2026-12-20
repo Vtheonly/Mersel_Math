@@ -1,6 +1,14 @@
-const CACHE = "mersel-math-v13";
+const CACHE = "mersel-math-v14";
 
 const CORE_ASSETS = [
+  "/assets/lucide.svg",
+  "/assets/app-192.png",
+  "/assets/app-512.png",
+  "/lessons/fractions/",
+  "/lessons/fractions/index.html",
+  "/lessons/fractions/fractions.css",
+  "/lessons/fractions/lessons.js",
+  "/lessons/fractions/fractions.js",
   "/lessons/division/assets/scenarios.js",
   "/lessons/division/assets/world-3d.css?v=13",
   "/lessons/division/assets/world-3d.js?v=13",
@@ -40,7 +48,7 @@ function offlineFallbackResponse() {
   </head>
   <body>
     <main class="box">
-      <div style="font-size:38px">📡</div>
+      <div style="font-size:38px"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#WifiOff></use></svg></div>
       <h1>أنت غير متصل بالإنترنت حالياً</h1>
       <p>يمكنك إعادة المحاولة عند عودة الشبكة، أو العودة إلى الصفحة الرئيسية المخزّنة محلياً.</p>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">

@@ -3,6 +3,7 @@
 
   /* ===================== Helpers & Unified Platform Storage ===================== */
   const $ = (id) => document.getElementById(id);
+  const {moveStep} = window.MerselSteps;
   const REDUCED =
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -93,7 +94,7 @@
     },
   };
   function updateSoundBtn() {
-    $("soundToggle").textContent = soundOn ? "🔊" : "🔇";
+    $("soundToggle").innerHTML = soundOn ? "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Volume2></use></svg>" : "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#VolumeX></use></svg>";
   }
   updateSoundBtn();
   $("soundToggle").addEventListener("click", () => {
@@ -251,7 +252,7 @@
       mouth = `<ellipse cx="28" cy="38" rx="4" ry="4.5" fill="#cf483a"/>`;
     } else if (mood === "wow") {
       mouth = `<path d="M21 35 Q28 45 35 35 Z" fill="#cf483a" stroke="#18382b" stroke-width="2"/>`;
-      spark = `<text x="45" y="13" font-size="13">✨</text><text x="1" y="16" font-size="11">⭐</text>`;
+      spark = `<use href="/assets/lucide.svg#Sparkles" x="42" width="14" height="14"/>`;
     }
     return `<svg viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg">
     ${spark}
@@ -268,25 +269,25 @@
   const THEMES = [
     {
       id: "marble",
-      icon: "🔵",
+      icon: "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Circle></use></svg>",
       svg: () =>
         `<svg viewBox="0 0 32 32"><defs><radialGradient id="mg" cx="35%" cy="30%"><stop offset="0%" stop-color="#8cd0ff"/><stop offset="70%" stop-color="#216ca8"/><stop offset="100%" stop-color="#13456e"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#mg)"/><ellipse cx="12" cy="11" rx="4" ry="2.5" fill="#fff" opacity=".55" transform="rotate(-25 12 11)"/></svg>`,
     },
     {
       id: "apple",
-      icon: "🍎",
+      icon: "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Apple></use></svg>",
       svg: () =>
         `<svg viewBox="0 0 32 32"><path d="M16 9 C16 5,20 3,22 4" fill="none" stroke="#6f4e28" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="19.5" cy="7.5" rx="4" ry="2.2" fill="#2c9c64" transform="rotate(-25 19.5 7.5)"/><path d="M16 10 C10 8,5 12,6 19 C7 26,12 29,16 27 C20 29,25 26,26 19 C27 12,22 8,16 10Z" fill="#e54f44"/><ellipse cx="11.5" cy="15" rx="2.3" ry="3.8" fill="#fff" opacity=".35" transform="rotate(15 11.5 15)"/></svg>`,
     },
     {
       id: "star",
-      icon: "⭐",
+      icon: "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Star></use></svg>",
       svg: () =>
         `<svg viewBox="0 0 32 32"><path d="M16 3 L19.8 11.2 L29 12.2 L22.2 18.4 L24.1 27.5 L16 22.9 L7.9 27.5 L9.8 18.4 L3 12.2 L12.2 11.2 Z" fill="#f4b93b" stroke="#c9860d" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
     },
     {
       id: "cookie",
-      icon: "🍪",
+      icon: "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Cookie></use></svg>",
       svg: () =>
         `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#d99a52" stroke="#9e6529" stroke-width="1.8"/><circle cx="11" cy="12" r="2.2" fill="#5d3616"/><circle cx="20" cy="11" r="1.9" fill="#5d3616"/><circle cx="15" cy="19" r="2.3" fill="#5d3616"/><circle cx="21" cy="21" r="1.8" fill="#5d3616"/><circle cx="10" cy="21" r="1.6" fill="#5d3616"/></svg>`,
     },
@@ -316,6 +317,20 @@
     const overBy = nextMul - a;
     const hasTurbo = q > 10;
     const extraQ = q - 10;
+
+    if (curEx.scene === "orchard") {
+      return Array.from({length:q+2}, (_,i) => {
+        const rounds = Math.min(q, i);
+        const final = i > q;
+        return {
+          kind: "orchard", rounds, mood: final ? "wow" : "happy",
+          title: final ? "لماذا نتوقّف هنا؟" : i ? "جولة التوزيع " + i : "نعرف عدد السلال ونبحث عن نصيب كل سلة",
+          text: final ? `بقيت ${r} تفاحات، وهي أقلّ من عدد السلال. لا نستطيع إعطاء تفاحة أخرى لكلّ سلة. نتحقّق: <b dir="ltr">${b} × ${q} + ${r} = ${a}</b>.`
+            : i ? `أعطينا كل سلة تفاحة إضافية. في كل سلة الآن ${i}. بقي في الصندوق <b dir="ltr">${a} − ${b} × ${i} = ${a-b*i}</b>.` : curEx.story,
+          look: final ? "عدد الجولات هو نصيب السلة الواحدة." : "في كل جولة نوزّع تفاحة واحدة على كل سلة. هل تكفي التفاحات لجولة أخرى؟"
+        };
+      });
+    }
 
     const steps = [
       {
@@ -385,7 +400,12 @@
         text:`استعملنا <b dir="ltr">${i+1} × ${b} = ${(i+1)*b}</b> طوبة. المتبقي <b dir="ltr">${a} − ${(i+1)*b} = ${a-(i+1)*b}</b>.`,
         look:i+1 === q && r ? "لاحظ الطوب المتبقي والفراغات في الصف الأخير." : "كل صفّ كامل يضيف واحدًا إلى حاصل القسمة. هل بقي ما يكفي لصفّ آخر؟"
       })));
-      steps.forEach((step,i)=>step.title=step.title.replace(/^\d+\./, (i+1)+"."));
+      // Keep the proof in the same units and the same scene.
+      steps.splice(q+1, steps.length, {
+        kind:"proof", rows:q, mood:"wow", title:"تحقّق من عدد الصفوف",
+        text:`<b dir="ltr">${b} × ${q} + ${r} = ${a}</b>. ${r ? "بقيت "+r+" طوبات. ينقصنا "+(b-r)+" لإكمال صفّ جديد." : "استعملنا كل الطوب دون باقٍ."}`,
+        look:"كل صف مجموعة. عدد الصفوف الكاملة هو حاصل القسمة، والطوب خارجها هو الباقي."
+      });
     }
     return steps;
   }
@@ -397,7 +417,7 @@
   let camera = {};
   let requestedMode="build";
   function clearAnimTimers() {
-    if(activeWorld){
+    if(activeWorld?.getState){
       const {view,rotX,rotY,zoom}=activeWorld.getState();
       camera={view,rotX,rotY,zoom};
     }
@@ -424,9 +444,9 @@
     wrap.innerHTML = EXAMPLES.map((ex) => {
       const active = ex.id === curEx.id ? " active" : "";
       const done = doneLessons.includes(ex.id)
-        ? `<span class="done-star">★</span>`
+        ? `<span class="done-star"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Star></use></svg></span>`
         : "";
-      return `<button class="tab${active}" type="button" role="tab" data-id="${ex.id}" aria-selected="${ex.id === curEx.id}">${ex.scene==="bricks"?"🧱 ":""}<bdi dir="ltr">${ex.a} ÷ ${ex.b}</bdi>${done}</button>`;
+      return `<button class="tab${active}" type="button" role="tab" data-id="${ex.id}" aria-selected="${ex.id === curEx.id}">${ex.scene==="bricks"?"<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#BrickWall></use></svg> ":""}<bdi dir="ltr">${ex.a} ÷ ${ex.b}</bdi>${done}</button>`;
     }).join("");
   }
 
@@ -434,21 +454,22 @@
     const banner = $("scenarioBanner");
     if (banner) {
       banner.innerHTML = curEx.story
-        ? `<div class="da-bridge-head"><span>${curEx.icon || "📘"} وضعية من الواقع — ${curEx.title || ""}</span><small>شبه محسوس ← مجرد</small></div>
+        ? `<div class="da-bridge-head"><span>${curEx.icon || "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#BookOpen></use></svg>"} وضعية من الواقع — ${curEx.title || ""}</span><small>شبه محسوس ← مجرد</small></div>
            <p style="margin:0;font-size:13.5px;line-height:1.8;color:var(--mm-ink)">${curEx.story}</p>`
         : "";
     }
     const { a, b } = curEx;
     const q = Math.floor(a / b),
       r = a % b;
-    const reveal = curEx.scene === "bricks" ? curStep >= q : curStep > 0;
+    const sharing = curEx.scene === "orchard";
+    const reveal = sharing || curEx.scene === "bricks" ? curStep >= q : curStep > 0;
     const row = $("eqRow");
     row.innerHTML = `
     <button type="button" class="eq-part p-div${selectedEqPart === "div" ? " selected" : ""}" data-part="div">${a}<small>المقسوم</small></button>
     <span class="eq-op">÷</span>
-    <button type="button" class="eq-part p-dvs${selectedEqPart === "dvs" ? " selected" : ""}" data-part="dvs">${b}<small>حجم المجموعة</small></button>
+    <button type="button" class="eq-part p-dvs${selectedEqPart === "dvs" ? " selected" : ""}" data-part="dvs">${b}<small>${sharing ? "عدد السلال" : "حجم المجموعة"}</small></button>
     <span class="eq-op">=</span>
-    <button type="button" class="eq-part p-quo${selectedEqPart === "quo" ? " selected" : ""}" data-part="quo">${reveal ? q : "؟"}<small>المجموعات</small></button>
+    <button type="button" class="eq-part p-quo${selectedEqPart === "quo" ? " selected" : ""}" data-part="quo">${reveal ? q : "؟"}<small>${sharing ? "نصيب السلة" : "المجموعات"}</small></button>
     ${reveal && r > 0 ? `<button type="button" class="eq-part p-rem${selectedEqPart === "rem" ? " selected" : ""}" data-part="rem">باقي ${r}<small>المتبقي</small></button>` : ""}
   `;
     const msgs = {
@@ -457,10 +478,14 @@
       quo: !reveal ? "كم مجموعة كاملة تتوقع؟" : `الناتج <b class="c-quo num">${q}</b>: هذا هو عدد المجموعات الكاملة التي صنعناها.`,
       rem: `الباقي <b class="c-rem num">${r}</b>: بقي <b class="num">${r}</b> خارج السلال لأنه أصغر من <b class="num">${b}</b>.`,
     };
+    if (sharing) {
+      msgs.dvs = "هذا عدد السلال التي نوزّع عليها التفاح بالتساوي.";
+      msgs.quo = reveal ? "وضعنا "+q+" تفاحات في كل سلة." : "كم تفاحة ستحصل عليها كل سلة؟";
+    }
     const bubble = $("eqBubble");
     bubble.innerHTML = selectedEqPart
-      ? `💡 ${msgs[selectedEqPart]}`
-      : `👆 اضغط على أي عدد فوق لتفهم معناه!`;
+      ? `<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Lightbulb></use></svg> ${msgs[selectedEqPart]}`
+      : `<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Hand></use></svg> اضغط على أي عدد فوق لتفهم معناه!`;
     bubble.classList.remove("pop");
     void bubble.offsetWidth;
     bubble.classList.add("pop");
@@ -472,13 +497,20 @@
     const ex = EXAMPLES.find((x) => x.id === btn.dataset.id);
     if (!ex) return;
     sfx.pop();
+    selectExample(ex);
+  });
+
+  function selectExample(ex, paint = false) {
+    clearAnimTimers();
+    camera = ex.id === "125-12" ? {view:"front",rotX:0,rotY:0} : {};
+    requestedMode = paint ? "paint" : "build";
     curEx = ex;
     curStep = 0;
     selectedEqPart = null;
     renderTabs();
-    renderEqStage();
     renderStep();
-  });
+    $("stepHeading").scrollIntoView({block:"start"});
+  }
 
   $("eqRow").addEventListener("click", (e) => {
     const p = e.target.closest(".eq-part");
@@ -607,20 +639,21 @@
     if (r > 0) {
       html += `<div style="text-align:center"><div class="leftover-tray"><span>الباقي:</span>${Array.from({ length: Math.min(r, 24) }, () => `<i class="token gold sm"></i>`).join("")}${r > 24 ? `<span class="num">(${r})</span>` : ""}<b class="num c-rem">${r}</b></div></div>`;
     } else if (q > 0) {
-      html += `<div style="text-align:center"><div class="exact-badge">✓ لا يوجد باقٍ! (الباقي <span class="num">0</span>)</div></div>`;
+      html += `<div style="text-align:center"><div class="exact-badge"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Check></use></svg> لا يوجد باقٍ! (الباقي <span class="num">0</span>)</div></div>`;
     }
     return html;
   }
 
   /* ===================== Render Current Step & Single-Step Animation ===================== */
   function syncPaintGuide({question, reason, nextLabel, current, limit, done}) {
-    $("scenarioBanner").textContent = "🎨 " + question;
+    $("scenarioBanner").innerHTML = "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#PaintRoller></use></svg> " + question;
     $("eqRow").parentElement.hidden = true;
     $("stepHeading").textContent = done ? "تحقّق من القسمة" : "كم مرّة تتّسع المساحة لتغطية لتر واحد؟";
     $("stepDesc").textContent = question;
     $("lookHereText").textContent = reason;
     $("prevBtn").disabled = current === 0;
-    $("nextBtn").textContent = nextLabel;
+    $("nextBtn").innerHTML = done ? "التالي · توزيع التفاح" : nextLabel;
+    if (done && !doneLessons.includes("paint")) markExampleComplete("paint");
     $("stepCounter").textContent = (current+1)+" / "+(limit+1);
     $("progressFill").style.width = ((current+1)/(limit+1)*100)+"%";
     $("stepDots").innerHTML = Array.from({length:limit+1},(_,i)=>{
@@ -662,18 +695,26 @@
 
     $("prevBtn").disabled = curStep === 0;
     const isLast = curStep === steps.length - 1;
-    $("nextBtn").textContent = isLast ? "↻ أعد الدرس" : "التالي ←";
+    $("nextBtn").textContent = !isLast ? "التالي ←" : curEx.id === "125-12"
+      ? "التالي · طلاء الجدار" : curEx === EXAMPLES.at(-1) ? "ابدأ من جديد" : "المثال التالي ←";
     $("nextBtn").classList.remove("pulse-next");
 
     const stage = $("stepStage");
 
     renderEqStage();
-    if (curEx.scene === "bricks" && ["intro","pack"].includes(s.kind)) {
+    if (isLast && !doneLessons.includes(curEx.id) && ["bricks","orchard"].includes(curEx.scene)) {
+      markExampleComplete(curEx.id);
+      renderTabs();
+    }
+    if (s.kind === "orchard") {
+      activeWorld = window.MerselWorld.mountOrchard(stage, {total:a, baskets:b, rounds:s.rounds});
+    } else if (curEx.scene === "bricks") {
       const rows = s.rows || 0;
       const show = rows === q && r > 0;
       activeWorld = window.MerselWorld.mountBrickWall(stage, {
         ...camera, mode:requestedMode, onNext:()=>$("nextBtn").click(),
         onPaint:syncPaintGuide, onBuild:renderStep,
+        onPaintComplete:()=>selectExample(EXAMPLES.find(ex=>ex.scene==="orchard")),
         onFinish:()=>{curStep=q; renderStep();},
         totalBricks:a, bricksPerRow:b, completedRows:rows, highlightRow:rows-1,
         showRemainder:show, showMissingGhosts:show
@@ -691,7 +732,7 @@
         ${a > showTokens ? `<span class="stat-chip" style="padding:3px 9px"><b class="c-div" style="font-size:15px">+${a - showTokens}</b></span>` : ""}
       </div>
       <div style="text-align:center;margin-top:12px">
-        <div class="look-arrow" style="margin-bottom:6px">👇 كل سلة تتسع لـ ${b} فقط</div>
+        <div class="look-arrow" style="margin-bottom:6px"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#ArrowDown></use></svg> كل سلة تتسع لـ ${b} فقط</div>
         <div style="display:flex;justify-content:center">
           <div class="basket empty spotlight" style="min-width:130px;max-width:180px">
             <div class="basket-head"><span>سلة فارغة</span><span class="cnt">${b}</span></div>
@@ -761,10 +802,10 @@
           const end = $("stEndArea");
           if (!end) return;
           if (r > 0) {
-            end.innerHTML = `<div class="leftover-tray spotlight"><span>👀 الباقي:</span>${Array.from({ length: r }, () => `<i class="token gold sm pop-in"></i>`).join("")}<b class="num c-rem">${r}</b><span>(لا تكفي لسلة!)</span></div>`;
+            end.innerHTML = `<div class="leftover-tray spotlight"><span><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Eye></use></svg> الباقي:</span>${Array.from({ length: r }, () => `<i class="token gold sm pop-in"></i>`).join("")}<b class="num c-rem">${r}</b><span>(لا تكفي لسلة!)</span></div>`;
             if (!REDUCED) sfx.bonk();
           } else {
-            end.innerHTML = `<div class="exact-badge spotlight">✓ قسمة تامة! الباقي <span class="num">0</span></div>`;
+            end.innerHTML = `<div class="exact-badge spotlight"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Check></use></svg> قسمة تامة! الباقي <span class="num">0</span></div>`;
             if (!REDUCED) sfx.chime();
           }
           $("nextBtn").classList.add("pulse-next");
@@ -781,7 +822,7 @@
       </div>
       ${buildNumberLineSVG(a, b, true)}
       <div style="text-align:center;margin-top:8px;font-size:12.5px;font-weight:700;color:var(--muted)">
-        ${q > 10 ? `🚀 استعملنا قفزة ذكية <span class="num c-dvs">10× = ${10 * b}</span> ثم <span class="num c-quo">${q - 10}</span> قفزات صغيرة!` : `قفزنا <span class="num c-quo">${q}</span> مرات بالضبط!`}
+        ${q > 10 ? `<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Rocket></use></svg> استعملنا قفزة ذكية <span class="num c-dvs">10× = ${10 * b}</span> ثم <span class="num c-quo">${q - 10}</span> قفزات صغيرة!` : `قفزنا <span class="num c-quo">${q}</span> مرات بالضبط!`}
       </div>`;
       const hopCount = q <= 10 ? q : 1 + (q - 10);
       for (let i = 0; i < Math.min(hopCount, 10); i++) {
@@ -805,13 +846,13 @@
       const pctWall = (a / maxW) * 100;
       stage.innerHTML = `
       <div style="text-align:center;margin-bottom:10px">
-        <span class="look-arrow">👇 الخط الأزرق المنقّط = الحد الأقصى (${a})</span>
+        <span class="look-arrow"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#ArrowDown></use></svg> الخط الأزرق المنقّط = الحد الأقصى (${a})</span>
       </div>
       <div class="compare-wrap">
         <div class="compare-row good spotlight">
           <div class="compare-meta">
             <span class="compare-eq"><span class="c-dvs">${b}</span> × <span class="c-quo">${q}</span> = <span class="c-quo">${used}</span></span>
-            <span class="status-pill ok">✓ يناسب!</span>
+            <span class="status-pill ok"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Check></use></svg> يناسب!</span>
           </div>
           <div class="bar-track">
             <div class="bar-fill green" style="width:${pctGood}%">${used}</div>
@@ -821,7 +862,7 @@
         <div class="compare-row bad">
           <div class="compare-meta">
             <span class="compare-eq"><span class="c-dvs">${b}</span> × <span class="c-over">${q + 1}</span> = <span class="c-over">${nextMul}</span></span>
-            <span class="status-pill no">✕ تجاوز بـ +${nextMul - a}</span>
+            <span class="status-pill no"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#X></use></svg> تجاوز بـ +${nextMul - a}</span>
           </div>
           <div class="bar-track">
             <div class="bar-fill red${REDUCED ? "" : " shake-it"}" style="width:${pctBad}%">${nextMul}</div>
@@ -856,7 +897,7 @@
             ${r > 0 ? `<div class="split-rem" style="width:${remPct}%">${r}</div>` : ""}
           </div>
           <div style="margin-top:10px;font-size:12px;font-weight:700;color:${r > 0 ? "#8f5406" : "#156d47"}">
-            ${r > 0 ? `الباقي <span class="num">${r}</span> أصغر من <span class="num">${b}</span> ✓` : `لم يبقَ أي شيء خارج السلال!`}
+            ${r > 0 ? `الباقي <span class="num">${r}</span> أصغر من <span class="num">${b}</span> <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Check></use></svg>` : `لم يبقَ أي شيء خارج السلال!`}
           </div>
         </div>
         ${buildLongDivisionHTML(a, b, true)}
@@ -917,29 +958,32 @@
     const d = e.target.closest("button[data-step]");
     if (!d) return;
     sfx.pop();
-    if (activeWorld?.navigatePaint("step", Number(d.dataset.step))) return;
-    curStep = Number(d.dataset.step);
+    if (activeWorld?.navigatePaint?.("step", Number(d.dataset.step))) return;
+    curStep = moveStep(curStep,buildSteps(curEx.a,curEx.b).length,"step",d.dataset.step);
     renderStep();
   });
   $("prevBtn").addEventListener("click", () => {
-    if (activeWorld?.navigatePaint("prev")) return;
+    if (activeWorld?.navigatePaint?.("prev")) return;
     if (curStep > 0) {
       sfx.pop();
-      curStep--;
+      curStep = moveStep(curStep,buildSteps(curEx.a,curEx.b).length,"prev");
       renderStep();
     }
   });
   $("replayBtn").addEventListener("click", () => {
-    if (activeWorld?.navigatePaint("replay")) return;
+    if (activeWorld?.navigatePaint?.("replay")) return;
     sfx.pop();
     renderStep();
   });
   $("nextBtn").addEventListener("click", () => {
-    if (activeWorld?.navigatePaint("next")) return;
+    if (activeWorld?.navigatePaint?.("next")) return;
     const total = buildSteps(curEx.a, curEx.b).length;
     sfx.pop();
-    if (curStep >= total - 1) curStep = 0;
-    else curStep++;
+    if (curStep >= total - 1) {
+      if (curEx.id === "125-12") return selectExample(curEx,true);
+      return selectExample(EXAMPLES[(EXAMPLES.indexOf(curEx)+1) % EXAMPLES.length]);
+    }
+    curStep = moveStep(curStep,total,"next");
     renderStep();
   });
   $("startBtn").addEventListener("click", () => {
@@ -972,7 +1016,7 @@
     ).join("");
     $("gameThemes").innerHTML = THEMES.map(
       (t) =>
-        `<button type="button" class="theme-chip${t.id === gameThemeId ? " active" : ""}" data-tid="${t.id}" aria-label="تغيير الشكل">${t.icon}</button>`,
+        `<button type="button" class="theme-chip${t.id === gameThemeId ? " active" : ""}" data-tid="${t.id}" aria-label="${({marble:"كرة",apple:"تفاحة",star:"نجمة",cookie:"بسكويت"})[t.id]}" aria-pressed="${t.id===gameThemeId}">${t.icon}</button>`,
     ).join("");
   }
 
@@ -1013,7 +1057,7 @@
             { length: gRemaining },
             (_, i) => `<div class="game-item" id="gi-${i}">${tSvg}</div>`,
           ).join("")
-        : `<div style="padding:18px;font-weight:700;color:var(--quotient);font-size:13px">فارغة تماماً! ✨</div>`;
+        : `<div style="padding:18px;font-weight:700;color:var(--quotient);font-size:13px">فارغة تماماً! <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Sparkles></use></svg></div>`;
 
     const baskets = $("gameBaskets");
     baskets.innerHTML =
@@ -1028,13 +1072,13 @@
     const btn = $("gamePackBtn");
     if (done) {
       btn.disabled = true;
-      btn.textContent =
-        r > 0 ? `لا تكفي لسلة! (الباقي ${r})` : "اكتملت كل السلال! ✓";
+      btn.innerHTML =
+        r > 0 ? `لا تكفي لسلة! (الباقي ${r})` : "اكتملت كل السلال! <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Check></use></svg>";
       const res = $("gameResult");
       res.hidden = false;
       res.className = "game-result";
       res.innerHTML = `
-      <div style="font-size:18px;font-weight:700;color:#155e3d">أحسنت يا بطل! ⭐</div>
+      <div style="font-size:18px;font-weight:700;color:#155e3d">أحسنت يا بطل! <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Star></use></svg></div>
       <div class="num" style="font-size:26px;font-weight:700;margin:6px 0">
         <span class="c-div">${gA}</span> ÷ <span class="c-dvs">${gB}</span> = <span class="c-quo">${q}</span>
         ${r > 0 ? `<span class="c-rem" style="font-size:19px"> (والباقي ${r})</span>` : ""}
@@ -1050,7 +1094,7 @@
       }
     } else {
       btn.disabled = false;
-      btn.textContent = `ضع ${gB} في سلة واحدة ←`;
+      btn.innerHTML = `ضع ${gB} في سلة واحدة ←`;
       $("gameResult").hidden = true;
     }
   }
@@ -1194,7 +1238,7 @@
     ${
       r > 0
         ? `<span class="status-pill" style="background:var(--rem-soft);color:#9f5a08;font-size:15px">الباقي <span class="num">${r}</span></span>`
-        : `<span class="status-pill ok" style="font-size:14px">تامة ✓</span>`
+        : `<span class="status-pill ok" style="font-size:14px">تامة <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Check></use></svg></span>`
     }
   `;
     $("labProof").innerHTML =
@@ -1284,7 +1328,7 @@
 
   function renderQuiz() {
     $("quizStreak").innerHTML =
-      `🔥 السلسلة: <span class="num">${qStreak}</span>`;
+      `<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Flame></use></svg> السلسلة: <span class="num">${qStreak}</span>`;
     $("quizDots").innerHTML = quizDeck
       .map((_, i) => {
         const cls =
@@ -1303,17 +1347,17 @@
     if (qIdx >= quizDeck.length) {
       const msg =
         qScore === quizDeck.length
-          ? "أسطوري! علامة كاملة! 🏆"
+          ? "أسطوري! علامة كاملة! <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Trophy></use></svg>"
           : qScore >= 3
-            ? "عمل رائع جداً! 🌟"
-            : "بداية ممتازة، جرّب مرة أخرى! 💪";
+            ? "عمل رائع جداً! <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Star></use></svg>"
+            : "بداية ممتازة، جرّب مرة أخرى! <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Dumbbell></use></svg>";
       body.innerHTML = `
       <div class="quiz-q-card">
-        <div style="font-size:48px">${qScore === quizDeck.length ? "🏆" : "🎉"}</div>
+        <div style="font-size:48px">${qScore === quizDeck.length ? "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Trophy></use></svg>" : "<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#PartyPopper></use></svg>"}</div>
         <h3 style="margin:6px 0;font-size:22px;color:var(--brand)">${msg}</h3>
         <div class="num" style="font-size:34px;font-weight:700;color:var(--quotient);margin:8px 0">${qScore} / ${quizDeck.length}</div>
         <p style="margin:0 0 14px;font-size:13.5px;color:var(--muted)">جمعت نجوماً رائعة في هذا التحدّي!</p>
-        <button class="mm-btn mm-btn-primary" id="quizRestart" type="button">🔄 تحدٍّ جديد بأسئلة مختلفة</button>
+        <button class="mm-btn mm-btn-primary" id="quizRestart" type="button"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#RefreshCw></use></svg> تحدٍّ جديد بأسئلة مختلفة</button>
       </div>`;
       $("quizRestart").addEventListener("click", () => {
         sfx.pop();
@@ -1344,7 +1388,7 @@
     <div class="quiz-q-card">
       <span class="mm-badge">${q.level}</span>
       ${q.showPictorialBeforeAnswer ? buildGroupsHTML(q.a,q.b) : ""}
-      <details><summary>💡 أظهر التلميح</summary>${q.hint}</details>
+      <details><summary><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Lightbulb></use></svg> أظهر التلميح</summary>${q.hint}</details>
       <div class="quiz-prompt">${q.prompt}</div>
       <div class="quiz-big-eq">${q.eqHTML}</div>
       ${inputUI}
@@ -1395,7 +1439,7 @@
     }
 
     $("quizStreak").innerHTML =
-      `🔥 السلسلة: <span class="num">${qStreak}</span>`;
+      `<svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Flame></use></svg> السلسلة: <span class="num">${qStreak}</span>`;
     document.querySelectorAll("#quizBody .opt-btn").forEach((b) => {
       b.disabled = true;
       if (Number(b.dataset.val) === q.answer) b.classList.add("correct");
@@ -1409,12 +1453,12 @@
 
     $("quizFb").innerHTML = `
     <div class="quiz-fb ${ok ? "ok" : "no"}">
-      <div><b>${ok ? "رائع يا بطل! إجابة صحيحة ⭐" : `قريب جداً! الجواب الصحيح هو <span class="num">${q.answer}</span>`}</b></div>
+      <div><b>${ok ? "رائع يا بطل! إجابة صحيحة <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Star></use></svg>" : `قريب جداً! الجواب الصحيح هو <span class="num">${q.answer}</span>`}</b></div>
       <div class="num" style="margin-top:4px">${q.explain}</div>
       ${ok ? "" : q.wrongFeedback?.(val) || ""}
       ${miniDots}
       <div style="margin-top:10px">
-        <button class="mm-btn mm-btn-primary mm-btn-sm" id="quizNextBtn" type="button">${qIdx === quizDeck.length - 1 ? "شاهد نتيجتك 🏆" : "السؤال التالي ←"}</button>
+        <button class="mm-btn mm-btn-primary mm-btn-sm" id="quizNextBtn" type="button">${qIdx === quizDeck.length - 1 ? "شاهد نتيجتك <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Trophy></use></svg>" : "السؤال التالي ←"}</button>
       </div>
     </div>`;
     $("quizNextBtn").addEventListener("click", () => {
@@ -1479,7 +1523,7 @@
     selectedEqPart=null;
     renderTabs();
     renderStep();
-    $("stepStage").scrollIntoView({block:"start",behavior:"instant"});
+    $("stepHeading").scrollIntoView({block:"start",behavior:"instant"});
   }
   window.addEventListener("hashchange",()=>openScene(location.hash));
   document.querySelectorAll("[data-scene-link]").forEach(link=>link.addEventListener("click",e=>{

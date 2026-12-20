@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#1f5a45">
+  <title>عالم الكسور | Mersel Math</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/assets/app-192.png">
+  <link rel="stylesheet" href="/design-system/mersel-ui.css">
+  <link rel="stylesheet" href="/artifact/core/artifact-core.css">
+  <link rel="stylesheet" href="/lessons/fractions/fractions.css">
+  <script defer src="/pwa/mersel-pwa.js"></script>
+  <script defer src="/artifact/core/artifact-core.js"></script>
+  <script defer src="/lessons/fractions/lessons.js"></script>
+  <script defer src="/lessons/fractions/fractions.js"></script>
+</head>
+<body>
+<header class="mm-topbar"><div class="mm-topbar-in">
+  <a class="mm-brand" href="/"><span class="mm-brand-mark"><img alt="" src="/assets/brand-mark.svg"></span>Mersel Math</a>
+  <button type="button" id="installBtn" class="mm-pill mm-pill-brand"><svg class="mm-glyph" aria-hidden="true"><use href="/assets/lucide.svg#Download"></use></svg>تثبيت التطبيق</button>
+</div></header>
+<main>
+  <a href="/#topics">الرئيسية</a> / الأعداد والكسور
+  <h1>عالم الكسور</h1>
+  <div class="choices">
+    <label>السنة الدراسية<select id="year"></select></label>
+    <label>الدرس<select id="topic"></select></label>
+  </div>
+  <mersel-fractions data-enter></mersel-fractions>
+  <section class="mm-card" id="practice">
+    <span class="mm-badge">جرّب بنفسك</span>
+    <h2></h2>
+    <div class="answers"></div>
+    <p role="status"></p>
+    <button id="continue" class="mm-btn mm-btn-primary">الدرس التالي</button>
+  </section>
+</main>
+</body>
+</html>

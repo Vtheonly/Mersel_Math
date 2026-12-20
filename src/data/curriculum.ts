@@ -37,7 +37,7 @@ export const MATH_WORLDS: MathWorld[] = [
     colorVar: "var(--mm-frac)",
     softVar: "var(--mm-frac-soft)",
     borderVar: "var(--mm-frac-border)",
-    moduleCountLabel: "قيد التطوير",
+    moduleCountLabel: "17 درسًا في الكسور",
   },
   {
     id: "algebra",
@@ -86,6 +86,19 @@ export const LEARNING_MODULES: LearningModule[] = [
     ],
   },
   {
+    id: "fractions-world",
+    domain: "numbers",
+    kind: "lesson",
+    title: "عالم الكسور",
+    domainLabel: "الثالثة ابتدائي إلى الثانية متوسط",
+    description: "من التقاسم بالتساوي إلى مقارنة الكسور وجمعها وطرحها وضربها، مع تمارين ورسوم متحرّكة.",
+    symbol: "fractions",
+    status: "available",
+    href: "/lessons/fractions/",
+    badge: "17 درسًا",
+    searchTerms: ["كسور", "أعداد", "عشري", "البسط", "المقام", "الاختزال", "الرابعة", "الخامسة", "الأولى متوسط", "fractions", "decimals"],
+  },
+  {
     id: "long-division-ref",
     domain: "tools",
     kind: "reference",
@@ -120,19 +133,6 @@ export const LEARNING_MODULES: LearningModule[] = [
     status: "coming-soon",
     badge: "قريباً",
     searchTerms: ["ضرب", "مصفوفات", "جداول", "multiplication"],
-  },
-  {
-    id: "fractions-world",
-    domain: "numbers",
-    kind: "lesson",
-    title: "عالم الكسور المتكافئة",
-    domainLabel: "الأعداد والكسور",
-    description:
-      "تمثيل الأجزاء من الكل، مقارنة الكسور، والتحويل البصري بين الكسر والعدد العشري.",
-    symbol: "fractions",
-    status: "coming-soon",
-    badge: "قريباً",
-    searchTerms: ["كسور", "أعداد", "عشري", "fractions", "decimals"],
   },
   {
     id: "ratios-percents",

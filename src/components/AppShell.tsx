@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import {
+  Star,
   Download,
   FlaskConical,
   Home,
@@ -64,7 +65,7 @@ export function AppShell({
               className="mm-pill mm-pill-star"
               aria-label={`مجموع النجوم: ${stars}`}
             >
-              <span aria-hidden="true">⭐</span>
+              <Star size={18} aria-hidden="true" />
               <span className="mm-num">{stars}</span>
             </a>
 
@@ -76,7 +77,7 @@ export function AppShell({
                 aria-label="تثبيت تطبيق Mersel Math"
               >
                 <Download size={17} aria-hidden="true" />
-                <span className="mm-pill-label">تثبيت التطبيق</span>
+                <span className="mm-pill-label">تثبيت</span>
               </button>
             )}
           </div>
@@ -113,7 +114,7 @@ export function AppShell({
             className={`mm-bnav-item${activeSection === id ? " active" : ""}`}
           >
             <span className="ico" aria-hidden="true">
-              <Icon size={19} strokeWidth={2.2} />
+              <Icon size={19} strokeWidth={2} />
             </span>
             <span>{label}</span>
           </a>

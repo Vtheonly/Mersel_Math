@@ -45,6 +45,7 @@
     <script src="/lessons/division/assets/scenarios.js" defer></script>
     <script src="/lessons/division/assets/world-3d.js?v=13" defer></script>
     <script src="/lessons/division/assets/lesson.js?v=13" defer></script>
+    <link rel="apple-touch-icon" href="/assets/app-192.png" />
   </head>
   <body>
     <canvas id="confettiCanvas"></canvas>
@@ -67,7 +68,7 @@
             id="starPill"
             aria-label="عدد النجوم"
           >
-            <span class="star-ico" aria-hidden="true">⭐</span>
+            <span class="star-ico" aria-hidden="true"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Star></use></svg></span>
             <span class="num" id="starCount">0</span>
           </div>
           <button
@@ -77,38 +78,14 @@
             aria-label="تشغيل أو إيقاف الصوت"
             title="الصوت"
           >
-            🔊
+            <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Volume2></use></svg>
           </button>
           <a
             class="mm-pill mm-pill-soft"
             href="/artifact/long-division/"
             aria-label="افتح مرجع القسمة المطوّلة"
           >
-            <svg
-              class="mm-bracket-svg"
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                d="M9 5V17.5C9 18.9 7.8 20 6.5 20M9 5H20"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.4"
-                stroke-linecap="round"
-              />
-              <circle cx="15" cy="11.5" r="1.4" fill="#f4b93b" />
-              <rect
-                x="11.5"
-                y="14.5"
-                width="7"
-                height="1.9"
-                rx="0.95"
-                fill="currentColor"
-              />
-              <circle cx="15" cy="18.3" r="1.4" fill="#f4b93b" />
-            </svg>
+            <svg class="mm-glyph" aria-hidden="true"><use href="/assets/lucide.svg#Calculator"></use></svg>
             <span class="mm-pill-label">المرجع</span>
           </a>
           <button
@@ -117,7 +94,7 @@
             type="button"
             aria-label="تثبيت التطبيق"
           >
-            <span aria-hidden="true">📲</span>
+            <span aria-hidden="true"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Download></use></svg></span>
             <span class="mm-pill-label">ثبّت</span>
           </button>
         </div>
@@ -125,7 +102,7 @@
     </header>
 
     <div class="mm-offline-chip" id="offlineBadge" role="status">
-      ✓ تعمل الآن بدون إنترنت
+      <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Check></use></svg> تعمل الآن بدون إنترنت
     </div>
 
     <main>
@@ -141,23 +118,23 @@
       <!-- Hero -->
       <section class="hero" aria-label="مقدمة الدرس">
         <div class="hero-copy">
-          <span class="mm-badge">✨ وحدة الحساب · التمثيل المرئي</span>
+          <span class="mm-badge"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Sparkles></use></svg> وحدة الحساب · التمثيل المرئي</span>
           <h1>ما معنى القسمة؟<br />كم مجموعة كاملة؟</h1>
           <p>
             تتبّع المجموعات وخط الأعداد والقسمة المطوّلة خطوة بخطوة. اضغط
             <strong>التالي</strong> في كل مرحلة لترى العملية تتحرّك أمامك.
           </p>
           <nav aria-label="مشاهد القسمة" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">
-            <a data-scene-link class="mm-btn mm-btn-primary" href="#wall">🧱 بناء الجدار · 3D</a>
-            <a data-scene-link class="mm-btn mm-btn-soft-blue" href="#flat">🔢 عدّ الطوب · 2D</a>
-            <a data-scene-link class="mm-btn mm-btn-gold" href="#paint">🎨 طلاء الجدار</a>
-            <a data-scene-link class="mm-btn mm-btn-secondary" href="#orchardMount">🍎 توزيع التفاح</a>
+            <a data-scene-link class="mm-btn mm-btn-primary" href="#wall"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#BrickWall></use></svg> بناء الجدار · 3D</a>
+            <a data-scene-link class="mm-btn mm-btn-soft-blue" href="#flat"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#ListOrdered></use></svg> عدّ الطوب · 2D</a>
+            <a data-scene-link class="mm-btn mm-btn-gold" href="#paint"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#PaintRoller></use></svg> طلاء الجدار</a>
+            <a data-scene-link class="mm-btn mm-btn-secondary" href="#orchardMount"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Apple></use></svg> توزيع التفاح</a>
           </nav>
           <div class="hero-cta-row">
             <button class="mm-btn mm-btn-primary" id="startBtn" type="button">
               ابدأ الشرح ←
             </button>
-            <a href="#game" class="mm-btn mm-btn-gold">🎮 تطبيق عملي</a>
+            <a href="#game" class="mm-btn mm-btn-gold"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Gamepad2></use></svg> تطبيق عملي</a>
           </div>
           <div class="mm-legend" aria-label="دليل ألوان الأعداد">
             <span class="mm-legend-pill div"><i></i>المقسوم</span>
@@ -191,9 +168,9 @@
         <div class="sec-head">
           <div>
             <span class="mm-badge">1 · الشرح التفاعلي</span>
-            <h2>اختر مسألة وتتبّعها خطوة بخطوة</h2>
+            <h2>من التمر إلى الجدار والبستان</h2>
           </div>
-          <p>اضغط على أي رقم لتعرف دوره الرياضي</p>
+          <p>تابع بزرّ «التالي» لتجربة كلّ مرحلة، أو اختر مسألة من الشريط.</p>
         </div>
 
         <div class="mm-card">
@@ -207,7 +184,7 @@
           <div class="eq-stage">
             <div class="eq-row" id="eqRow"></div>
             <div class="eq-bubble" id="eqBubble">
-              👆 اضغط على أي عدد فوق لتفهم دوره!
+              <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Hand></use></svg> اضغط على أي عدد فوق لتفهم دوره!
             </div>
           </div>
         </div>
@@ -224,7 +201,7 @@
           <div class="guide-bar">
             <div class="mascot" id="mascotWrap" aria-hidden="true"></div>
             <div class="guide-text">
-              <span class="guide-tag">👀 انظر هنا</span>
+              <span class="guide-tag"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Eye></use></svg> انظر هنا</span>
               <p id="lookHereText">انظر إلى العدد الكبير.</p>
             </div>
           </div>
@@ -245,7 +222,7 @@
               aria-label="أعد حركة هذه الخطوة"
               title="أعد الحركة"
             >
-              ↻ إعادة
+              <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#RotateCw></use></svg> إعادة
             </button>
             <button class="mm-btn mm-btn-primary" id="nextBtn" type="button">
               التالي ←
@@ -319,14 +296,14 @@
               id="gameResetBtn"
               type="button"
             >
-              ↻ أعد المسألة
+              <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#RotateCw></use></svg> أعد المسألة
             </button>
             <button
               class="mm-btn mm-btn-gold mm-btn-sm"
               id="gameNewBtn"
               type="button"
             >
-              🎲 مسألة جديدة
+              <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Dice5></use></svg> مسألة جديدة
             </button>
           </div>
 
@@ -418,13 +395,13 @@
 
           <div class="view-tabs" id="labViewTabs">
             <button class="vtab active" type="button" data-view="groups">
-              📦 المجموعات
+              <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Package></use></svg> المجموعات
             </button>
             <button class="vtab" type="button" data-view="line">
-              📈 خط الأعداد
+              <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#ChartLine></use></svg> خط الأعداد
             </button>
             <button class="vtab" type="button" data-view="house">
-              📐 القسمة المطوّلة
+              <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#TriangleRight></use></svg> القسمة المطوّلة
             </button>
           </div>
 
@@ -446,7 +423,7 @@
           <div class="quiz-top">
             <div class="q-dots" id="quizDots"></div>
             <span class="streak-pill" id="quizStreak"
-              >🔥 السلسلة: <span class="num">0</span></span
+              ><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Flame></use></svg> السلسلة: <span class="num">0</span></span
             >
           </div>
           <div id="quizBody"></div>
@@ -477,8 +454,8 @@
             <h3>لا نتجاوز المقسوم</h3>
             <p>نختار أكبر مضاعف لا يتعدى المقسوم، ونرفض الذي يتجاوزه.</p>
             <div class="rule-demo">
-              <span class="c-quo">72 ✓</span> &nbsp;|&nbsp;
-              <span class="c-over">80 ✕</span>
+              <span class="c-quo">72 <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Check></use></svg></span> &nbsp;|&nbsp;
+              <span class="c-over">80 <svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#X></use></svg></span>
             </div>
           </div>
           <div class="rule-card">
@@ -515,16 +492,16 @@
     <!-- Unified Native Mobile Bottom Tab Bar (shared visual style from mersel-ui.css) -->
     <nav class="mm-bottom-nav" aria-label="التنقل داخل الدرس">
       <a href="#lesson" class="mm-bnav-item active" data-sec="lesson"
-        ><span class="ico">🎬</span><span>الدرس</span></a
+        ><span class="ico"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Clapperboard></use></svg></span><span>الدرس</span></a
       >
       <a href="#game" class="mm-bnav-item" data-sec="game"
-        ><span class="ico">🧺</span><span>التطبيق</span></a
+        ><span class="ico"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#ShoppingBasket></use></svg></span><span>التطبيق</span></a
       >
       <a href="#lab" class="mm-bnav-item" data-sec="lab"
-        ><span class="ico">🧪</span><span>المختبر</span></a
+        ><span class="ico"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#FlaskConical></use></svg></span><span>المختبر</span></a
       >
       <a href="#quiz" class="mm-bnav-item" data-sec="quiz"
-        ><span class="ico">⭐</span><span>التمرين</span></a
+        ><span class="ico"><svg class=mm-glyph aria-hidden=true><use href=/assets/lucide.svg#Star></use></svg></span><span>التمرين</span></a
       >
     </nav>
   </body>

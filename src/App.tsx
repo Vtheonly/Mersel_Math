@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { AppShell } from "./components/AppShell";
-import { InstallModal } from "./components/InstallModal";
 import { ModuleExplorer } from "./components/ModuleExplorer";
 import { ProgressPanel } from "./components/ProgressPanel";
 import { usePlatformProgress } from "./hooks/usePlatformProgress";
@@ -47,7 +46,6 @@ export default function App() {
 
       <ModuleExplorer />
 
-      <InstallModal open={pwa.showGuideModal} onClose={pwa.closeGuide} />
     </AppShell>
   );
 }

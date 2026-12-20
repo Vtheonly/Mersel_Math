@@ -735,3 +735,14 @@ select:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+svg.mm-glyph { width:1.25em; height:1.25em; vertical-align:middle; flex:none; pointer-events:none }
+.mm-pill[hidden] {display:none}
+.mm-pill-brand .mm-pill-label {display:inline}
+.mm-install-dialog { padding:0; border:none; border-radius:26px; width:min(440px,94vw); max-height:90dvh; margin:auto; color:var(--mm-ink) }
+.mm-install-dialog::backdrop {background:rgb(20 38 30 / .6)}
+@media(max-width:480px){
+  .mm-top-actions {gap:4px}
+  .mm-top-actions .mm-pill {padding-inline:7px}
+  .mm-topbar-in:has(#soundToggle) .mm-brand-text {display:none}
+}
